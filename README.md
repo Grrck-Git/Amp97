@@ -1,14 +1,53 @@
 # Amp97
 
-A desktop remote for existing players. Optional Windows output visualization. Amp97 never plays audio.
-## Windows x64 quick start
+**A 1997-style desktop remote for Windows and macOS.** Control music already playing in Apple Music, Spotify or a supported browser. Bring your own classic Winamp skins.
 
-Extract the entire portable ZIP to a writable folder and double-click Amp97.cmd. Keep the runtime folder beside it. The setup console closes when the graphical app starts. Use Amp97.cmd --debug for diagnostics. Start playback in your music app. Run Amp97.cmd --demo from a terminal to test without a player. Delete the extracted folder to remove the portable files. Qt preferences remain in your Windows user profile.
+![Amp97 remote showing the demo track, elapsed time, spectrum and transport controls](docs/screenshots/remote.png)
 
-The GitHub source archive excludes the portable runtime. Extract all files first. Amp97.cmd can use installed 64-bit Python 3.12, 3.11 or 3.10 via py and downloads dependencies with pip.
+## About
 
+Start a song in your favorite app, minimize it, and leave Amp97 in the corner of your desktop. The scrolling title tells you what’s playing. Pause, skip a track or jump back ten seconds without hunting for the right window.
 
-## Run from source
+**Your music app handles all playback.** Amp97 reads the track information your player shares and sends it control requests. Amp97 has no audio player, streaming service or music library of its own. For live visualizations on Windows, it can optionally analyze a copy of the sound going to your speakers or headphones.
+
+Amp97 is an independent project. It has no affiliation with Winamp, Nullsoft, Winamp Group or their respective owners, and none of them sponsors or endorses it.
+
+[Get started](#get-started) · [Classic skins](#original-winamp-skins) · [Desktop controls](#desktop-controls) · [Development notes](CHANGELOG.md)
+
+## Screenshots
+
+These captures show the built-in Amp97 theme in demo mode. The track and spectrum are simulated.
+
+| Display · EQ | Source selector · PL |
+| --- | --- |
+| ![Spectrum bars in the separate display panel](docs/screenshots/spectrum.png) | ![Source selector with Automatic and the demo session](docs/screenshots/sources.png) |
+| Show or hide the visualization independently. | Choose a player to keep controlling it when another app starts playing. |
+
+**Windowshade mode** keeps the track title, timer and playback buttons in a single strip. Double-click the title bar to switch back.
+
+![Collapsed Amp97 remote with previous, pause and next controls](docs/screenshots/windowshade.png)
+
+## Supported players
+
+| Platform | How Amp97 connects |
+| --- | --- |
+| Windows 10 and 11 | Windows media sessions expose controls for compatible apps such as Apple Music, Spotify and browsers playing YouTube. Multiple tabs can appear under the same browser name. |
+| macOS · experimental | Amp97 uses AppleScript to talk to running Music and Spotify apps. Allow Automation access if prompted. Browser control and live visualization are currently Windows-only. |
+
+Players decide which commands and track details they expose. Apple Music on Windows can disable standard seeking. In that case Amp97 tries to move the playback slider through Windows UI Automation. Keep the full Apple Music window open for this feature.
+
+## Get started
+
+### Windows x64
+
+1. Install 64-bit Python 3.10, 3.11 or 3.12 with the Windows Python launcher.
+2. [Download the source ZIP](https://github.com/Grrck-Git/Amp97/archive/refs/heads/main.zip) and select **Extract All**.
+3. Double-click **Amp97.cmd** in the extracted folder. The first run downloads dependencies into a local virtual environment. The setup console closes when the interface starts.
+4. Start playback in your music app. Click **PL** and choose a source if several apps are open.
+
+For troubleshooting, run `Amp97.cmd --debug` from a terminal to keep the console open. If you have a separate portable build, keep its bundled runtime beside the launcher.
+
+### Manual setup on Windows or macOS
 
 Use 64-bit Python 3.12. Extract the archive and open a terminal in the folder containing amp97.py.
 
@@ -61,13 +100,28 @@ Start at Windows sign-in is optional and off by default. It registers pythonw.ex
 
 Start playback in another app first. Click the track bar to seek. EQ toggles the display panel. PL toggles sources. Automatic follows the first playing session or falls back to the first available session. Click a source to lock. Drag title bars to arrange windows. Right-click for the menu. Quit via the menu or main close button to save layout.
 
-Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. Classic mode uses bitmap text, digits, playback sprites, EQ and playlist frames, PLEDIT.TXT colors and VISCOLOR.TXT spectrum colors. Click eject or SKIN to change skins. The EQ sliders display levels and PL lists media sessions. The original playlist footer is decorative. Amp97 keeps the ten-second jump controls in the volume area. Unsupported characters use a system font. Custom regions and Modern skins are pending. No third-party artwork included.
+## Original Winamp skins
 
-## Platform checks still needed
+Still have a favorite skin from the dial-up days? Amp97 reads classic Winamp 2.x **`.wsz`** archives directly. You can also use a ZIP containing the classic bitmap files.
 
-- Windows 10/11 uses GSMTC. Try Spotify, then a YouTube tab that publishes a media session. Check metadata, playback, skip and seek. Session IDs are app-level so multiple tabs from one browser can be ambiguous. Position depends on player updates.
-- macOS uses AppleScript for running Music and Spotify apps. Allow Automation access if prompted. Browser support is pending. A stop command can remove a session.
-- Commands depend on player support. Test source locking by starting a second player. Check the original remains selected. Test a favorite skin and compare against its original appearance.
-- No volume, audio EQ, queue editing or installers yet.
+1. Drag a trusted skin onto any Amp97 window, or click **SKIN** and choose the archive. With a skin loaded, the eject button opens the picker.
+2. Amp97 remembers the file location. Keep the archive there to reload it next time.
+3. Right-click and select **Restore Amp97** to return to the built-in appearance.
 
-See [development notes](CHANGELOG.md) for changes and test coverage.
+The renderer uses the skin’s bitmap lettering, timer digits, playback buttons, progress bar, EQ and playlist frames, and colors from `PLEDIT.TXT` and `VISCOLOR.TXT`. Compatibility varies by skin. Windowshade uses the Amp97 theme, and custom window shapes and Modern `.wal` skins are unsupported.
+
+The controls keep their Amp97 functions even when the artwork suggests otherwise. **EQ** displays levels, **PL** lists media sources, and the volume area holds the ten-second jump buttons. The playlist footer is decorative.
+
+### Skin artwork and branding
+
+Amp97 ships with its own default appearance and includes no third-party skin archives. If you see a Winamp name, logo or other branding after loading a skin, that artwork comes from the file you selected. It does not imply an official connection to Amp97. Trademarks and skin artwork belong to their respective rights holders. Check the creator’s terms before redistributing a skin or publishing its artwork.
+
+## Code and licensing
+
+Amp97’s classic skin reader and renderer are implemented in Python and Qt. The project includes no Winamp or Webamp source code. The names of third-party products identify compatible software and file formats.
+
+This repository currently has no license granting general permission to redistribute Amp97’s code. Its [dependencies](requirements.txt) have their own licenses. If you package a build, review the applicable [Qt for Python licensing terms](https://doc.qt.io/qtforpython-6/licenses.html) and the licenses and notices for everything you distribute.
+
+---
+
+*No llamas’ asses were harmed in the making of this project.*
