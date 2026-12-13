@@ -3,7 +3,7 @@ from pathlib import Path
 import time
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
-from amp97 import Controller, skin
+from amp97 import Controller, skin, DEFAULT, ORBITAL
 
 
 class Tests(unittest.TestCase):
@@ -33,6 +33,39 @@ class Tests(unittest.TestCase):
             {"selectedbg": "#00aaFF"},
         )
 
+    def test_orbital(self):
+        from PySide6.QtCore import QSettings
+        from unittest.mock import patch
+
+        app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as folder:
+            settings = QSettings(folder + "/test.ini", QSettings.Format.IniFormat)
+            with patch("amp97.QSettings", return_value=settings):
+                for key, finish in ORBITAL.items():
+                    settings.setValue("skin", key)
+                    c = Controller(True)
+                    try:
+                        self.assertIs(c.finish, finish)
+                        self.assertFalse(c.images)
+                        for panel in c.panels:
+                            for shaded in (False, True):
+                                panel.shaded = shaded
+                                panel.resize_panel(2.5)
+                                img = panel.grab().toImage()
+                                scale = panel.zoom * img.devicePixelRatio()
+                                pixel = img.pixelColor(int(2 * scale), int(2 * scale))
+                                self.assertEqual(pixel.name(), finish.face)
+                        c.load("")
+                        self.assertIs(c.finish, DEFAULT)
+                        self.assertEqual(settings.value("skin"), "")
+                        c.load(key)
+                        self.assertEqual(settings.value("skin"), key)
+                    finally:
+                        c.worker.requestInterruption()
+                        c.worker.wait()
+                        for panel in c.panels:
+                            panel.hide()
+
     def test_classic_controls(self):
         from PySide6.QtTest import QTest
         from PySide6.QtCore import Qt, QPoint
@@ -41,6 +74,7 @@ class Tests(unittest.TestCase):
 
         app = QApplication.instance() or QApplication([])
         c = Mock(
+            finish=DEFAULT,
             frame=0,
             notice_until=0,
             current=("Test", "ABC", True, 60, 180),

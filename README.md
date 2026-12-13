@@ -27,6 +27,16 @@ These captures show the built-in Amp97 theme in demo mode. The track and spectru
 
 ![Collapsed Amp97 remote with previous, pause and next controls](docs/screenshots/windowshade.png)
 
+## Orbital Series
+
+Right-click any Amp97 window and choose **Orbital Series → Daybreak** or **Nightwatch**. Amp97 remembers your choice across restarts. Choose **Restore Amp97** for the original look.
+
+| Daybreak · ivory, navy and orange | Nightwatch · graphite, mint and amber |
+| --- | --- |
+| ![Daybreak panels and compact remote](docs/screenshots/Daybreak.png) | ![Nightwatch panels and compact remote](docs/screenshots/Nightwatch.png) |
+
+Both are original built-in Amp97 skins. They cover all three windows and their compact bars. No separate skin files are needed.
+
 ## Supported players
 
 | Platform | How Amp97 connects |
@@ -92,7 +102,7 @@ Start at Windows sign-in is optional and off by default. It registers pythonw.ex
 ## Desktop controls
 
 - Drag a title bar near another window or a screen edge to snap within 12 desktop pixels. Touching panels move together. Shift-drag moves just one panel. Hold Alt while dragging to skip snapping.
-- Double-click the middle of any title bar to toggle its 14-pixel windowshade. The compact remote keeps previous, play/pause and next. Compact bars use Amp97 styling with every skin.
+- Double-click the middle of any title bar to toggle its 14-pixel windowshade. The compact remote keeps previous, play/pause and next. Compact bars follow the selected built-in theme.
 - Right-click any panel for Windowshade, Scale (1× to 4× in 0.5× steps), Always on top and Reset layout. Scale and pinning apply to all panels.
 - Quit from the menu or close the main player to save positions, visibility, scale, pinning and individual shades. Reset layout restores a visible stack on the main player's screen. Large scales can exceed your desktop height.
 
@@ -110,7 +120,7 @@ Still have a favorite skin from the dial-up days? Amp97 reads classic Winamp 2.x
 2. Amp97 remembers the file location. Keep the archive there to reload it next time.
 3. Right-click and select **Restore Amp97** to return to the built-in appearance.
 
-The renderer uses the skin’s bitmap lettering, timer digits, playback buttons, progress bar, EQ and playlist frames, and colors from `PLEDIT.TXT` and `VISCOLOR.TXT`. Compatibility varies by skin. Windowshade uses the Amp97 theme, and custom window shapes and Modern `.wal` skins are unsupported.
+The renderer uses the skin’s bitmap lettering, timer digits, playback buttons, progress bar, EQ and playlist frames, and colors from `PLEDIT.TXT` and `VISCOLOR.TXT`. Compatibility varies by skin. With imported skins, windowshade uses the default Amp97 theme, and custom window shapes and Modern `.wal` skins are unsupported.
 
 The controls keep their Amp97 functions even when the artwork suggests otherwise. **EQ** displays levels, **PL** lists media sources, and the volume area holds the ten-second jump buttons. The playlist footer is decorative.
 

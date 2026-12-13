@@ -1,4 +1,5 @@
 from collections import deque
+from dataclasses import dataclass
 import time
 import integration
 from PySide6.QtCore import QEvent
@@ -57,10 +58,36 @@ def skin(path):
     return images
 
 
-green = "#8fff70"
-ink = "#080f12"
-silver = "#d7dbea"
-gold = "#ffc155"
+@dataclass(frozen=True)
+class Finish:
+    face: str
+    edge: str
+    highlight: str
+    lettering: str
+    screen: str
+    digits: str
+    accent: str
+    selected: str
+    bars: tuple = ()
+
+
+DEFAULT = Finish(
+    "#454960", "#111424", "#a8aabd", "#d7dbea",
+    "#080f12", "#8fff70", "#ffc155", "#313884",
+)
+DAYBREAK = Finish(
+    "#f0e8d6", "#564f47", "#fffdf5", "#071b40",
+    "#061838", "#fff4dc", "#ffb438", "#92bbe5",
+    ("#061838", "#061838") + ("#ff6725",) * 2 + ("#ffb438",) * 3
+    + ("#83e3ff",) * 4 + ("#46bfff",) * 4 + ("#2594ee",) * 3 + ("#83e3ff",) * 5,
+)
+NIGHTWATCH = Finish(
+    "#20252e", "#080a0f", "#808b99", "#e0e8f0",
+    "#070f12", "#80ffac", "#ffbb39", "#242f36",
+    ("#070f12", "#070f12") + ("#ff8327",) * 2 + ("#ffbb39",) * 3
+    + ("#80ffac",) * 6 + ("#46da91",) * 5 + ("#80ffac",) * 5,
+)
+ORBITAL = {"builtin:Daybreak": DAYBREAK, "builtin:Nightwatch": NIGHTWATCH}
 SCALES = (1, 1.5, 2, 2.5, 3, 3.5, 4)
 actions = ["previous", "play", "pause", "stop", "next"]
 
@@ -92,13 +119,19 @@ class Panel(QWidget):
         p.scale(self.zoom, self.zoom)
         c = self.c
 
+        finish = c.finish
+        day = finish is DAYBREAK
+        green, ink = finish.digits, finish.screen
+        silver, gold = finish.lettering, finish.accent
+        trim = silver if day else gold
+
         def box(x, y, w, h, color):
             p.fillRect(x, y, w, h, QColor(color))
 
         def bevel(x, y, w, h):
-            box(x, y, w, h, "#111424")
-            box(x, y, w - 1, h - 1, "#a8aabd")
-            box(x + 1, y + 1, w - 2, h - 2, "#454960")
+            box(x, y, w, h, finish.edge)
+            box(x, y, w - 1, h - 1, finish.highlight)
+            box(x + 1, y + 1, w - 2, h - 2, finish.face)
 
         def label(x, y, s, color=silver, size=8):
             f = QFont(
@@ -119,9 +152,16 @@ class Panel(QWidget):
             p.drawImage(x, y, img, a, b, w, h)
             return True
 
+        def stripes(x, width):
+            for i, color in enumerate(("#ec4c18", "#ffa52b", "#24569a")):
+                box(x, 3 + 3 * i, width, 2, color)
+
         if self.shaded:
             bevel(0, 0, 275, 14)
-            label(5, 10, "≡", gold, 10)
+            if day:
+                stripes(3, 11)
+            else:
+                label(5, 10, "≡", trim, 10)
             box(16, 2, 180, 10, ink)
             _, track, playing, pos, _ = c.current
             title = track or "AMP97"
@@ -135,8 +175,8 @@ class Panel(QWidget):
                 label(199, 10, f"{int(pos)//60:02}:{int(pos)%60:02}")
                 for i, t in enumerate(("|<", "Ⅱ" if playing else "▶", ">|")):
                     bevel(226 + i * 11, 2, 11, 10)
-                    label(227 + i * 11, 10, t, gold, 7)
-            label(263, 11, "×", gold, 10)
+                    label(227 + i * 11, 10, t, trim, 7)
+            label(263, 11, "×", trim, 10)
             p.end()
             return
         if c.images and classic.draw(self, sprite, box, label, p):
@@ -147,20 +187,33 @@ class Panel(QWidget):
             sprite("main", 0, 0, 275, 116)
         if self.k == "DISPLAY":
             sprite("eqmain", 0, 0, 275, 116)
-        box(3, 3, 269, 11, "#242740")
-        for y in range(5, 13, 3):
-            box(16, y, 240, 1, "#9296ae")
-        box(91, 3, 93, 11, "#242740")
-        label(102, 12, "AMP97 " + self.k)
-        label(5, 12, "≡", gold, 10)
+        if finish is DEFAULT:
+            box(3, 3, 269, 11, "#242740")
+            for y in range(5, 13, 3):
+                box(16, y, 240, 1, "#9296ae")
+            box(91, 3, 93, 11, "#242740")
+            label(102, 12, "AMP97 " + self.k)
+        else:
+            if day:
+                stripes(18, 52)
+            label(82 if day else 22, 11, "AMP97 " + self.k, silver, 9)
+            box(3, 14, 269, 1, finish.edge)
+            box(175, 10, 61, 1, silver)
+            for i in range(21):
+                h = 4 if i % 5 == 0 else 2
+                box(175 + 3 * i, 10 - h, 1, h, silver)
+            box(254, 6, 6, 2, trim)
+        label(5, 12, "≡", trim, 10)
         if self.k == "REMOTE":
-            label(243, 10, "_", gold, 10)
-        label(263, 12, "×", gold, 11)
+            label(243, 10, "_", trim, 10)
+        label(263, 12, "×", trim, 11)
         if self.k == "REMOTE":
             sprite("titlebar", 0, 0, 275, 14, 27, 0)
         name, title, playing, pos, length = c.current
         if self.k == "SOURCES":
-            box(5, 15, 265, 96, ink)
+            if day:
+                box(4, 15, 267, 97, silver)
+            box(5, 15, 265, 96, finish.face if day else ink)
             sprite("pledit", 0, 0, 25, 20)
             sprite("pledit", 250, 0, 25, 20, 153, 0)
             sprite("pledit", 0, 100, 125, 16, 0, 56)
@@ -170,14 +223,17 @@ class Panel(QWidget):
             ):
                 y = 20 + i * 13
                 if r[0] == c.lock:
-                    box(9, y, 257, 12, "#313884")
-                label(12, y + 9, ("> " if r[2] else "  ") + (r[0] or r[1])[:48], green)
+                    box(9, y, 257, 12, finish.selected)
+                    if finish is NIGHTWATCH:
+                        box(9, y, 257, 12, gold)
+                        box(10, y + 1, 255, 10, finish.selected)
+                label(12, y + 9, ("> " if r[2] else "  ") + (r[0] or r[1])[:48], silver if day else green)
             if not c.images.get("pledit.bmp"):
-                label(12, 108, "CLICK TO LOCK   /   SCROLL FOR MORE", gold)
+                label(12, 108, "CLICK TO LOCK   /   SCROLL FOR MORE", trim)
         elif self.k == "DISPLAY":
             box(9, 19, 257, 83, ink)
             label(16, 31, c.mode.upper() + "   /   CLICK TO TOGGLE", gold)
-            visual.draw(c, box, 16, 34, 248, 64, p)
+            visual.draw(c, box, 16, 34, 248, 64, p, finish.bars)
             label(
                 12,
                 112,
@@ -205,7 +261,7 @@ class Panel(QWidget):
                 if not sprite("numbers", x, 26, 9, 13, int(d) * 9, 0):
                     label(x, 39, d, green, 16)
             label(58, 37, ":", green, 12)
-            visual.draw(c, box, 15, 43, 76, 16, p)
+            visual.draw(c, box, 15, 43, 76, 16, p, finish.bars)
             box(110, 38, 156, 13, ink)
             label(113, 48, name[:30] or "NO SESSION", gold)
             for x, w, s in [
@@ -220,16 +276,26 @@ class Panel(QWidget):
                 box(16, 74, 248, 6, ink)
             x = 16 + int(219 * min(1, max(0, pos / length))) if length else 16
             if not sprite("posbar", x, 72, 29, 10, 248):
-                box(x, 73, 29, 8, gold)
+                box(x, 73, 29, 8, "#ec4c18" if day else gold)
             for i, s in enumerate(["|◀", "▶", "Ⅱ", "■", "▶|"]):
                 x = 16 + i * 23
                 if not sprite(
                     "cbuttons", x, 88, 23, 18, i * 23, 18 if self.down == i else 0
                 ):
                     bevel(x, 88, 23, 18)
-                    label(x + 6, 101, s, gold if i == self.down else silver, 10)
+                    color = silver
+                    if day and i == 1:
+                        box(x + 1, 89, 21, 16, "#da4911")
+                        color = "#ffffff"
+                    elif finish is NIGHTWATCH and i == 1:
+                        color = green
+                    if i == self.down:
+                        color = gold
+                        if day:
+                            box(x + 1, 89, 21, 16, ink)
+                    label(x + 6, 101, s, color, 10)
             bevel(136, 89, 31, 16)
-            label(139, 100, "SKIN", gold)
+            label(139, 100, "SKIN", trim)
             box(174, 89, 89, 16, ink)
             label(
                 178,
@@ -278,6 +344,12 @@ class Panel(QWidget):
                 )
             menu.addAction("Reset layout", c.reset_layout)
             menu.addSeparator()
+            orbital = menu.addMenu("Orbital Series")
+            for key, finish in ORBITAL.items():
+                action = orbital.addAction(key.split(":")[1])
+                action.setCheckable(True)
+                action.setChecked(c.finish is finish)
+                action.triggered.connect(lambda checked, path=key: c.load(path))
             for s, fn in [
                 ("Open classic skin…", c.choose),
                 ("Restore Amp97", lambda: c.load("")),
@@ -408,6 +480,7 @@ class Controller:
         self.minimal = minimal
         self.services = None
         self.settings = QSettings("Amp97", "Demo" if demo else "Remote")
+        self.finish = DEFAULT
         self.images = {}
         self.frame = 0
         self.epoch = time.monotonic()
@@ -437,7 +510,7 @@ class Controller:
             if not i or self.settings.value(w.k + "Open", True, type=bool):
                 w.show()
         path = self.settings.value("skin", "")
-        if path and Path(path).is_file():
+        if path in ORBITAL or (path and Path(path).is_file()):
             self.load(path)
         self.worker = Worker(demo)
         self.worker.minimal = minimal
@@ -618,10 +691,12 @@ class Controller:
 
     def load(self, path):
         try:
-            self.images = skin(path) if path else {}
+            finish = ORBITAL.get(path, DEFAULT)
+            self.images = skin(path) if path and finish is DEFAULT else {}
         except Exception as exc:
             QMessageBox.warning(None, "Cannot load skin", str(exc))
             return
+        self.finish = finish
         self.previous.clear()
         self.settings.setValue("skin", path)
 

@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.6.0 — Orbital Series
+
+Daybreak and Nightwatch are bundled with Amp97. Right-click any panel and choose **Orbital Series**. The selection persists across launches and covers the remote, display, sources, visualizations and compact bars. The default theme and classic archive picker remain available. No new dependencies.
+
 ## 0.5.2 — Performance and diagnostics
 
 Skip unchanged redraws, suspend invisible audio meters, reuse spectrum graphics and FFT plans, cache Windows metadata and slow hidden polling. Added a Windows single-instance guard, Minimal.cmd and a local resource readout. Hidden sessions can take about three seconds to refresh. Commands still check the queue every 80 ms between polls.

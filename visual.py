@@ -106,8 +106,8 @@ def column(colors, step, height, level):
     return img
 
 
-def draw(c, box, x, y, width, height, painter):
-    colors = c.images.get("viscolor.txt", [])
+def draw(c, box, x, y, width, height, painter, bars=()):
+    colors = c.images.get("viscolor.txt", bars)
 
     def color(i, default):
         return colors[i] if i < len(colors) else default
