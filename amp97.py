@@ -1,3 +1,4 @@
+import visual
 import desktop
 import classic
 import sys, zipfile, math
@@ -166,17 +167,17 @@ class Panel(QWidget):
                 label(12, 108, "CLICK TO LOCK   /   SCROLL FOR MORE", gold)
         elif self.k == "DISPLAY":
             box(9, 19, 257, 83, ink)
-            label(16, 31, "SIMULATED SPECTRUM   /   CLICK TO TOGGLE", gold)
-            for i in range(31):
-                for j in range(c.level(i)):
-                    box(
-                        16 + i * 8,
-                        95 - j * 4,
-                        6,
-                        3,
-                        green if j < 9 else gold if j < 12 else "#ff6547",
-                    )
-            label(12, 112, "DISPLAY ONLY     NO AUDIO CAPTURE")
+            label(16, 31, c.mode.upper() + "   /   CLICK TO TOGGLE", gold)
+            visual.draw(c, box, 16, 34, 248, 64)
+            label(
+                12,
+                112,
+                (
+                    "WINDOWS OUTPUT MIX"
+                    if c.capture
+                    else "DISPLAY ONLY     NO AUDIO CAPTURE"
+                ),
+            )
         else:
             box(10, 21, 90, 40, ink)
             box(110, 22, 156, 13, ink)
@@ -195,9 +196,7 @@ class Panel(QWidget):
                 if not sprite("numbers", x, 26, 9, 13, int(d) * 9, 0):
                     label(x, 39, d, green, 16)
             label(58, 37, ":", green, 12)
-            for i in range(19):
-                for j in range(c.level(i) // 2):
-                    box(15 + i * 4, 57 - j * 2, 3, 1, green if j < 5 else gold)
+            visual.draw(c, box, 15, 43, 76, 16)
             box(110, 38, 156, 13, ink)
             label(113, 48, name[:30] or "NO SESSION", gold)
             for x, w, s in [
@@ -240,6 +239,15 @@ class Panel(QWidget):
         c = self.c
         if e.button() == Qt.MouseButton.RightButton or (x < 16 and y < 15):
             menu = QMenu(self)
+            modes = menu.addMenu("Visualization")
+            for mode in visual.MODES:
+                action = modes.addAction(mode)
+                action.setCheckable(True)
+                action.setChecked(c.mode == mode)
+                action.setEnabled(
+                    sys.platform == "win32" or not mode.startswith("Live")
+                )
+                action.triggered.connect(lambda checked, m=mode: c.set_mode(m))
             for title, checked, fn in [
                 ("Windowshade", self.shaded, self.shade),
                 ("Always on top", c.pinned, c.pin),
@@ -294,8 +302,8 @@ class Panel(QWidget):
             elif 1 <= i <= 5 and self.offset + i <= len(c.rows):
                 c.lock = c.rows[self.offset + i - 1][0]
             c.select()
-        elif self.k == "DISPLAY":
-            c.sim = not c.sim
+        elif self.k == "DISPLAY" or (15 <= x < 100 and 43 <= y < 59):
+            c.set_mode(c.last_mode if c.mode == "Off" else "Off")
         elif 58 <= y < 70:
             if 219 <= x < 265:
                 c.toggle(1 if x < 242 else 2)
@@ -372,8 +380,11 @@ class Controller:
         self.settings = QSettings("Amp97", "Demo" if demo else "Remote")
         self.images = {}
         self.frame = 0
+        self.half_tick = False
         self.notice_until = 0
-        self.sim = True
+        self.capture = None
+        self.mode = self.last_mode = "Simulated"
+        self.bars, self.trace = visual.EMPTY
         self.lock = ""
         self.rows = []
         self.select()
@@ -401,6 +412,8 @@ class Controller:
         self.timer = QTimer()
         self.timer.timeout.connect(self.tick)
         self.timer.start(80)
+        if self.settings.value("visualOff", False, type=bool):
+            self.set_mode("Off")
 
     def show_notice(self, message):
         self.notice = message
@@ -445,19 +458,47 @@ class Controller:
         if self.current[4] > 0:
             self.send("seek", max(0, min(value, self.current[4])))
 
+    def set_mode(self, mode):
+        if mode.startswith("Live"):
+            if not self.capture:
+                self.capture = visual.Capture()
+                self.capture.start()
+            self.show_notice(mode)
+        else:
+            if self.capture:
+                self.capture.stop.set()
+                self.capture = None
+            self.bars, self.trace = visual.EMPTY
+        self.mode = mode
+        if mode != "Off":
+            self.last_mode = mode
+        self.settings.setValue("visualOff", mode == "Off")
+        self.timer.setInterval(40 if self.capture else 80)
+
     def tick(self):
-        self.frame += 1
+        if self.capture and self.capture.error:
+            print("Loopback unavailable:", self.capture.error, flush=True)
+            self.set_mode("Simulated")
+            self.show_notice("No output - simulated")
+        if self.capture:
+            values, self.trace = self.capture.latest
+            self.bars = tuple(max(v, b - 2) for v, b in zip(values, self.bars))
+        self.half_tick = not self.half_tick
+        if not self.capture or self.half_tick:
+            self.frame += 1
         for w in self.panels:
             w.update()
 
     def level(self, i):
+        if self.capture:
+            return self.bars[i]
         return (
             int(
                 8
                 + 4 * math.sin(i * 0.5 + self.frame * 0.4)
                 + 3 * math.cos(i * 4 - self.frame * 0.23)
             )
-            if self.sim and self.current[2]
+            if self.mode == "Simulated" and self.current[2]
             else 0
         )
 
@@ -520,5 +561,8 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     controller = Controller("--demo" in sys.argv)
     app.exec()
+    if controller.capture:
+        controller.capture.stop.set()
+        controller.capture.join(2)
     controller.worker.requestInterruption()
     controller.worker.wait()

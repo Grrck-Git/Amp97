@@ -1,6 +1,6 @@
 # Amp97
 
-A desktop remote for existing players. No audio playback or capture.
+A desktop remote for existing players. Optional Windows output visualization. Amp97 never plays audio.
 ## Windows x64 quick start
 
 Extract the entire portable ZIP to a writable folder and double-click Amp97.cmd. Keep the runtime folder beside it. The console stays open for diagnostics. Start playback in your music app. Run Amp97.cmd --demo from a terminal to test without a player. Delete the extracted folder to remove the portable files. Qt preferences remain in your Windows user profile.
@@ -30,6 +30,12 @@ python3.12 -m venv .venv
 
 Append `--demo` for a simulated two-track session on any platform. Run the same Python executable with `-m unittest` for smoke tests.
 
+## Visualization
+
+Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use Windows WASAPI loopback on the default output device, including audio from other apps. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Live mode must be enabled again after restart.
+
+If capture fails, Amp97 switches to simulation. Silence or protected playback may give a flat display. After changing output devices, switch Off and reselect live mode. Use the source launcher to install dependencies. Older portable runtimes lack the new libraries.
+
 ## Desktop controls
 
 - Drag a title bar near another window or a screen edge to snap within 12 desktop pixels. Touching panels move together. Shift-drag moves just one panel. Hold Alt while dragging to skip snapping.
@@ -39,9 +45,9 @@ Append `--demo` for a simulated two-track session on any platform. Run the same 
 
 ## Controls
 
-Start playback in another app first. Click the track bar to seek. EQ toggles a simulated display. Click inside it to disable animation. PL toggles sources. Automatic follows the first playing session or falls back to the first available session. Click a source to lock. Drag title bars to arrange windows. Right-click for the menu. Quit via the menu or main close button to save layout.
+Start playback in another app first. Click the track bar to seek. EQ toggles the display panel. PL toggles sources. Automatic follows the first playing session or falls back to the first available session. Click a source to lock. Drag title bars to arrange windows. Right-click for the menu. Quit via the menu or main close button to save layout.
 
-Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. Classic mode uses bitmap text, digits, playback sprites, EQ and playlist frames, PLEDIT.TXT colors and VISCOLOR.TXT spectrum colors. Click eject or SKIN to change skins. The EQ sliders simulate levels and PL lists media sessions. The original playlist footer is decorative. Amp97 keeps the ten-second jump controls in the volume area. Unsupported characters use a system font. Custom regions and Modern skins are pending. No third-party artwork included.
+Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. Classic mode uses bitmap text, digits, playback sprites, EQ and playlist frames, PLEDIT.TXT colors and VISCOLOR.TXT spectrum colors. Click eject or SKIN to change skins. The EQ sliders display levels and PL lists media sessions. The original playlist footer is decorative. Amp97 keeps the ten-second jump controls in the volume area. Unsupported characters use a system font. Custom regions and Modern skins are pending. No third-party artwork included.
 
 ## Platform checks still needed
 

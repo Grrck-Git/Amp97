@@ -1,3 +1,5 @@
+import visual
+
 """Winamp 2 bitmap layout. All coordinates are unscaled skin pixels."""
 
 import re
@@ -90,9 +92,13 @@ def draw(panel, sprite, box, label):
         if not sprite("eqmain", 0, 0, 275, 116):
             return False
         sprite("eqmain", 0, 0, 275, 14, 0, 134)
+        if c.mode == "Live oscilloscope":
+            box(14, 36, 248, 64, bg)
+            visual.draw(c, box, 14, 36, 248, 64)
+            return True
         for i, x in enumerate([21] + [78 + 18 * j for j in range(10)]):
-            level = c.level(i) if i else 7
-            frame = 14 if not i or not c.sim else 27 - min(27, level * 2)
+            level = c.level(round((i - 1) * 30 / 9)) if i else 7
+            frame = 14 if not i or c.mode == "Off" else 27 - min(27, level * 2)
             sprite(
                 "eqmain",
                 x,
@@ -119,9 +125,7 @@ def draw(panel, sprite, box, label):
         if not sprite("numbers", x, 26, 9, 13, int(d) * 9):
             label(x, 38, d, fg, 14)
     box(24, 43, 76, 16, bg)
-    for i in range(19):
-        for j in range(c.level(i)):
-            box(24 + i * 4, 58 - j, 3, 1, color(17 - j, fg))
+    visual.draw(c, box, 24, 43, 76, 16)
     for x, s in [(108, "-10 SEC"), (153, "+10 SEC")]:
         text(x, 61, s, 8)
     for i, x in enumerate((219, 242)):
