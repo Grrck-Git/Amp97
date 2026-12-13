@@ -1,6 +1,12 @@
 # Amp97
 
 A desktop remote for existing players. No audio playback or capture.
+## Windows x64 quick start
+
+Extract the entire portable ZIP to a writable folder and double-click Amp97.cmd. Keep the runtime folder beside it. The console stays open for diagnostics. Start playback in your music app. Run Amp97.cmd --demo from a terminal to test without a player. Delete the extracted folder to remove the portable files. Qt preferences remain in your Windows user profile.
+
+The GitHub source archive excludes the portable runtime. Its launcher uses the Python 3.12 launcher and pip instead.
+
 
 ## Run from source
 

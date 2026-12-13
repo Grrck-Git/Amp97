@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.1.1 — Windows launcher
+
+Added Amp97.cmd for the portable x64 package and source checkouts. The portable build includes embedded CPython 3.12.10, Qt for Python 6.12.1 and WinRT 3.2.1. Windows launch and live media control still need native testing.
+
 ## 0.1.0 — First desktop prototype
 
 - Added separate remote, simulated display and media source windows with saved layouts.
