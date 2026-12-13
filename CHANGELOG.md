@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.1.2 — Windows Python detection
+
+Fixed the source launcher requiring Python 3.12. It now checks for extracted app files and prefers bundled Python, then an existing virtual environment, then installed x64 Python 3.12 through 3.10. Verified Windows 3.10 dependency resolution and Linux smoke tests. Native launch remains unverified.
+
 ## 0.1.1 — Windows launcher
 
 Added Amp97.cmd for the portable x64 package and source checkouts. The portable build includes embedded CPython 3.12.10, Qt for Python 6.12.1 and WinRT 3.2.1. Windows launch and live media control still need native testing.
