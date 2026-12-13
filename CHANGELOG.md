@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.3.0 — Desktop controls
+
+Added magnetic docking, group dragging, per-panel windowshade, 1×–4× scaling, always-on-top and layout recovery. Exact panel positions now survive restart at the top edge. Nine tests passed on Linux offscreen. Render checks covered default and three classic skins at all scales. Native Windows interaction still needs testing.
+
 ## 0.2.0 — Classic skins across three windows
 
 Added bitmap titles, playback indicators, panel buttons, palette support, simulated EQ sliders and playlist frames. Offscreen Linux demo checks covered Green-Dimension-V2, MacOSXAqua1-5 and TopazAmp1-2 from the [Webamp demo collection](https://github.com/captbaritone/webamp/tree/master/packages/webamp-demo/skins). No skin archives are bundled. A Windows test confirmed that one classic skin loaded without visible issues and Restore Amp97 returned to the default appearance.

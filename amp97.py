@@ -1,3 +1,4 @@
+import desktop
 import classic
 import sys, zipfile, math
 from pathlib import Path
@@ -64,13 +65,23 @@ class Panel(QWidget):
         self.c, self.k = c, k
         self.setWindowTitle("Amp97 • " + k)
         self.setAcceptDrops(True)
-        self.setFixedSize(550, 232)
+        self.shaded = False
+        self.drag = None
+        self.resize_panel(2)
         self.offset = 0
         self.down = -1
 
+    def resize_panel(self, scale):
+        self.zoom = scale
+        self.setFixedSize(275 * scale, (14 if self.shaded else 116) * scale)
+
+    def shade(self):
+        self.shaded = not self.shaded
+        desktop.reflow(self.c.panels, self.zoom)
+
     def paintEvent(self, event):
         p = QPainter(self)
-        p.scale(2, 2)
+        p.scale(self.zoom, self.zoom)
         c = self.c
 
         def box(x, y, w, h, color):
@@ -100,6 +111,26 @@ class Panel(QWidget):
             p.drawImage(x, y, img, a, b, w, h)
             return True
 
+        if self.shaded:
+            bevel(0, 0, 275, 14)
+            label(5, 10, "≡", gold, 10)
+            box(16, 2, 180, 10, ink)
+            _, track, playing, pos, _ = c.current
+            title = track or "AMP97"
+            if self.k != "REMOTE":
+                title = "AMP97   /   " + self.k
+            if len(title) > 35:
+                title += "   ***   "
+                title = (title * 2)[c.frame // 3 % len(title) :]
+            label(18, 10, title[:35].upper(), green)
+            if self.k == "REMOTE":
+                label(199, 10, f"{int(pos)//60:02}:{int(pos)%60:02}")
+                for i, t in enumerate(("|<", "Ⅱ" if playing else "▶", ">|")):
+                    bevel(226 + i * 11, 2, 11, 10)
+                    label(227 + i * 11, 10, t, gold, 7)
+            label(263, 11, "×", gold, 10)
+            p.end()
+            return
         if c.images and classic.draw(self, sprite, box, label):
             p.end()
             return
@@ -205,10 +236,28 @@ class Panel(QWidget):
         p.end()
 
     def mousePressEvent(self, e):
-        x, y = int(e.position().x() / 2), int(e.position().y() / 2)
+        x, y = int(e.position().x() / self.zoom), int(e.position().y() / self.zoom)
         c = self.c
         if e.button() == Qt.MouseButton.RightButton or (x < 16 and y < 15):
             menu = QMenu(self)
+            for title, checked, fn in [
+                ("Windowshade", self.shaded, self.shade),
+                ("Always on top", c.pinned, c.pin),
+            ]:
+                action = menu.addAction(title)
+                action.setCheckable(True)
+                action.setChecked(checked)
+                action.triggered.connect(fn)
+            sizes = menu.addMenu("Scale")
+            for size in range(1, 5):
+                action = sizes.addAction(f"{size}×")
+                action.setCheckable(True)
+                action.setChecked(size == self.zoom)
+                action.triggered.connect(
+                    lambda checked, n=size: desktop.reflow(c.panels, n)
+                )
+            menu.addAction("Reset layout", c.reset_layout)
+            menu.addSeparator()
             for s, fn in [
                 ("Open classic skin…", c.choose),
                 ("Restore Amp97", lambda: c.load("")),
@@ -221,10 +270,23 @@ class Panel(QWidget):
         elif y < 15:
             if x >= 262:
                 self.close()
-            elif self.k == "REMOTE" and 242 <= x < 252:
+            elif self.shaded and self.k == "REMOTE" and 226 <= x < 259:
+                c.send(
+                    ("previous", "pause" if c.current[2] else "play", "next")[
+                        (x - 226) // 11
+                    ]
+                )
+            elif not self.shaded and 252 <= x < 262:
+                self.shade()
+            elif not self.shaded and self.k == "REMOTE" and 242 <= x < 252:
                 self.showMinimized()
             else:
-                self.windowHandle().startSystemMove()
+                solo = e.modifiers() & Qt.KeyboardModifier.ShiftModifier
+                members = [self] if solo else desktop.group(self, c.panels)
+                self.drag = (
+                    e.globalPosition().toPoint(),
+                    {w: w.geometry() for w in members},
+                )
         elif self.k == "SOURCES":
             i = (y - 20) // (9 if "pledit.bmp" in c.images else 13)
             if i == 0:
@@ -248,7 +310,38 @@ class Panel(QWidget):
             elif 136 <= x < (188 if c.images else 167):
                 c.choose()
 
+    def mouseDoubleClickEvent(self, e):
+        if (
+            e.button() == Qt.MouseButton.LeftButton
+            and e.position().y() < 14 * self.zoom
+            and 16 <= e.position().x() / self.zoom < 226
+        ):
+            self.drag = None
+            self.shade()
+
+    def mouseMoveEvent(self, e):
+        if self.drag and e.buttons() & Qt.MouseButton.LeftButton:
+            origin, rects = self.drag
+            point = e.globalPosition().toPoint()
+            delta = point - origin
+            if not e.modifiers() & Qt.KeyboardModifier.AltModifier:
+                area = (
+                    QApplication.screenAt(point) or self.screen()
+                ).availableGeometry()
+                delta += desktop.snap(
+                    [r.translated(delta) for r in rects.values()],
+                    [
+                        w.geometry()
+                        for w in self.c.panels
+                        if w.isVisible() and w not in rects
+                    ],
+                    area,
+                )
+            for w, r in rects.items():
+                w.move(r.topLeft() + delta)
+
     def mouseReleaseEvent(self, e):
+        self.drag = None
         self.down = -1
 
     def wheelEvent(self, e):
@@ -284,10 +377,17 @@ class Controller:
         self.lock = ""
         self.rows = []
         self.select()
+        self.pinned = self.settings.value("pinned", False, type=bool)
         self.panels = [Panel(self, k) for k in ["REMOTE", "DISPLAY", "SOURCES"]]
         for i, w in enumerate(self.panels):
-            w.move(80, 40 + i * 232)
-            if self.settings.contains(w.k):
+            w.shaded = self.settings.value(w.k + "Shade", False, type=bool)
+            w.resize_panel(max(1, min(4, self.settings.value("zoom", 2, type=int))))
+            w.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.pinned)
+            w.move(80, 40 + i * w.height())
+            saved = self.settings.value(w.k + "Position")
+            if saved is not None and QApplication.screenAt(saved) is not None:
+                w.move(saved)
+            elif self.settings.contains(w.k):
                 w.restoreGeometry(self.settings.value(w.k))
             if not i or self.settings.value(w.k + "Open", True, type=bool):
                 w.show()
@@ -380,10 +480,39 @@ class Controller:
             return
         self.settings.setValue("skin", path)
 
-    def quit(self):
+    def pin(self):
+        self.pinned = not self.pinned
         for w in self.panels:
+            visible, pos = w.isVisible(), w.pos()
+            w.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.pinned)
+            w.move(pos)
+            if visible:
+                w.show()
+
+    def reset_layout(self):
+        area = self.panels[0].screen().availableGeometry()
+        scale = 2 if area.height() >= 696 and area.width() >= 550 else 1
+        for i, w in enumerate(self.panels):
+            w.shaded = False
+            w.resize_panel(scale)
+            w.move(
+                area.left() + (area.width() - w.width()) // 2,
+                area.top() + i * w.height(),
+            )
+            w.showNormal()
+
+    def save_layout(self):
+        self.settings.setValue("zoom", self.panels[0].zoom)
+        self.settings.setValue("pinned", self.pinned)
+        for w in self.panels:
+            self.settings.setValue(w.k + "Shade", w.shaded)
+            self.settings.setValue(w.k + "Position", w.pos())
             self.settings.setValue(w.k, w.saveGeometry())
             self.settings.setValue(w.k + "Open", w.isVisible())
+        self.settings.sync()
+
+    def quit(self):
+        self.save_layout()
         QApplication.quit()
 
 

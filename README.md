@@ -30,17 +30,24 @@ python3.12 -m venv .venv
 
 Append `--demo` for a simulated two-track session on any platform. Run the same Python executable with `-m unittest` for smoke tests.
 
+## Desktop controls
+
+- Drag a title bar near another window or a screen edge to snap within 12 desktop pixels. Touching panels move together. Shift-drag moves just one panel. Hold Alt while dragging to skip snapping.
+- Double-click the middle of any title bar to toggle its 14-pixel windowshade. The compact remote keeps previous, play/pause and next. Compact bars use Amp97 styling with every skin.
+- Right-click any panel for Windowshade, Scale (1× to 4×), Always on top and Reset layout. Scale and pinning apply to all panels.
+- Quit from the menu or close the main player to save positions, visibility, scale, pinning and individual shades. Reset layout restores a visible stack on the main player's screen. Large scales can exceed your desktop height.
+
 ## Controls
 
 Start playback in another app first. Click the track bar to seek. EQ toggles a simulated display. Click inside it to disable animation. PL toggles sources. Automatic follows the first playing session or falls back to the first available session. Click a source to lock. Drag title bars to arrange windows. Right-click for the menu. Quit via the menu or main close button to save layout.
 
-Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. Classic mode uses bitmap text, digits, playback sprites, EQ and playlist frames, PLEDIT.TXT colors and VISCOLOR.TXT spectrum colors. Click eject or SKIN to change skins. The EQ sliders simulate levels and PL lists media sessions. The original playlist footer is decorative. Amp97 keeps the ten-second jump controls in the volume area. Unsupported characters use a system font. Custom regions, windowshade and Modern skins are pending. No third-party artwork included.
+Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. Classic mode uses bitmap text, digits, playback sprites, EQ and playlist frames, PLEDIT.TXT colors and VISCOLOR.TXT spectrum colors. Click eject or SKIN to change skins. The EQ sliders simulate levels and PL lists media sessions. The original playlist footer is decorative. Amp97 keeps the ten-second jump controls in the volume area. Unsupported characters use a system font. Custom regions and Modern skins are pending. No third-party artwork included.
 
 ## Platform checks still needed
 
 - Windows 10/11 uses GSMTC. Try Spotify, then a YouTube tab that publishes a media session. Check metadata, playback, skip and seek. Session IDs are app-level so multiple tabs from one browser can be ambiguous. Position depends on player updates.
 - macOS uses AppleScript for running Music and Spotify apps. Allow Automation access if prompted. Browser support is pending. A stop command can remove a session.
 - Commands depend on player support. Test source locking by starting a second player. Check the original remains selected. Test a favorite skin and compare against its original appearance.
-- No volume, audio EQ, queue editing, magnetic docking or installers yet.
+- No volume, audio EQ, queue editing or installers yet.
 
 See [development notes](CHANGELOG.md) for changes and test coverage.
