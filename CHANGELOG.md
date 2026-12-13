@@ -4,7 +4,7 @@
 
 Skip unchanged redraws, suspend invisible audio meters, reuse spectrum graphics and FFT plans, cache Windows metadata and slow hidden polling. Added a Windows single-instance guard, Minimal.cmd and a local resource readout. Hidden sessions can take about three seconds to refresh. Commands still check the queue every 80 ms between polls.
 
-Short Linux offscreen benchmark against 0.5.1, TopazAmp at 2.5× with three panels, demo media and synthetic changing audio. CPU percentages of one core over 2.5 seconds per case fell from 4.61 to 0.78 paused, 5.88 to 3.74 simulated, 11.14 to 4.70 spectrum, 12.45 to 7.25 oscilloscope and 1.90 to 0.59 hidden. Peak RSS was essentially unchanged (76.9 vs 77.1 MiB). This does not measure Windows drivers, native session calls or long-term memory growth. Windows stability remains unverified.
+Short Linux offscreen benchmark against 0.5.1, TopazAmp at 2.5× with three panels, demo media and synthetic changing audio. CPU percentages of one core over 2.5 seconds per case fell from 4.61 to 0.78 paused, 5.88 to 3.74 simulated, 11.14 to 4.70 spectrum, 12.45 to 7.25 oscilloscope and 1.90 to 0.59 hidden. Peak RSS was essentially unchanged (76.9 vs 77.1 MiB). This does not measure Windows drivers, native session calls or long-term memory growth. Initial Windows feedback indicates normal resource use with the full app running. The cause of the earlier freezes and Explorer crashes remains unknown.
 
 ## 0.5.1 — Half-step scaling
 
