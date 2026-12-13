@@ -6,7 +6,7 @@ The launcher now checks pip before installing dependencies and uses Python’s b
 
 ## 0.4.0 — Windows output visualization
 
-Added optional WASAPI spectrum and oscilloscope views, classic skin colors, simulated fallback and Off. Tested synthetic stereo tones, silence, input rejection and fallback offscreen. Live Windows output testing remains pending.
+Added optional WASAPI spectrum and oscilloscope views, classic skin colors, simulated fallback and Off. Tested synthetic stereo tones, silence, input rejection and fallback offscreen. Windows testing on 0.4.1 confirmed live visualization stopped promptly on pause. Both ten-second jumps and previous and next track worked. Play intermittently failed to resume Apple Music. Multiple active sources may be a factor, but the cause is unconfirmed. Investigation deferred.
 
 ## 0.3.0 — Desktop controls
 
