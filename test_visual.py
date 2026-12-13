@@ -55,3 +55,56 @@ class VisualTests(unittest.TestCase):
             c.timer.stop()
             for w in c.panels:
                 w.hide()
+
+    def test_capture_sleeps_and_recovers(self):
+        from PySide6.QtWidgets import QApplication
+        from amp97 import Controller
+
+        app = QApplication.instance() or QApplication([])
+        with patch("amp97.QSettings") as settings, patch("media.Worker.start"), patch(
+            "visual.Capture"
+        ) as capture:
+            settings.return_value.value.side_effect = (
+                lambda key, default=None, **kw: default
+            )
+            settings.return_value.contains.return_value = False
+            capture.return_value.is_alive.return_value = False
+            capture.return_value.error = None
+            capture.return_value.latest = visual.EMPTY
+            c = Controller(True)
+            c.set_mode("Live spectrum")
+            for w in c.panels:
+                w.hide()
+            c.tick()
+            self.assertTrue(c.worker.hidden)
+            self.assertIsNone(c.capture)
+            capture.return_value.stop.set.assert_called_once()
+            c.panels[0].show()
+            c.tick()
+            self.assertEqual(capture.call_count, 2)
+            self.assertFalse(c.worker.hidden)
+            c.timer.stop()
+            c.panels[0].hide()
+
+    def test_minimal_and_idle(self):
+        from PySide6.QtWidgets import QApplication
+        from amp97 import Controller
+
+        app = QApplication.instance() or QApplication([])
+        with patch("amp97.QSettings") as settings, patch("media.Worker.start"), patch(
+            "visual.Capture"
+        ) as capture:
+            settings.return_value.value.side_effect = lambda key, default=None, **kw: (
+                "Live spectrum" if key == "visualMode" else default
+            )
+            settings.return_value.contains.return_value = False
+            c = Controller(True, minimal=True)
+            c.tick()
+            with patch.object(c.panels[0], "update") as repaint:
+                c.tick()
+                repaint.assert_not_called()
+            self.assertEqual(c.mode, "Off")
+            capture.assert_not_called()
+            c.timer.stop()
+            for w in c.panels:
+                w.hide()

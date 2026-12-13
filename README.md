@@ -30,9 +30,15 @@ python3.12 -m venv .venv
 
 Append `--demo` for a simulated two-track session on any platform. Run the same Python executable with `-m unittest` for smoke tests.
 
+## Performance checks
+
+Quit older copies first. Windows prevents duplicate normal launches of this version. Run Minimal.cmd for a comparison without audio capture, tray, global shortcuts or the Apple Music slider workaround. It still uses Windows media sessions. Close it and run Amp97.cmd to restore normal functionality.
+
+Right-click a panel and select Resource usage after about 10 seconds. CPU is the rolling process average as a percentage of one logical core. Task Manager usually divides this by logical processor count. The Windows working set includes shared pages. These numbers exclude setup and child processes such as the short-lived PowerShell helper used for Apple Music seeks.
+
 ## Visualization
 
-Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use Windows WASAPI loopback on the default output device, including audio from other apps. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Amp97 remembers the selected mode. Selecting a live mode also enables output capture on subsequent launches, including Windows sign-in. Hiding in the tray keeps capture running. Choose Off to stop it.
+Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use Windows WASAPI loopback on the default output device, including audio from other apps. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Amp97 remembers the selected mode. Selecting a live mode also enables output capture on subsequent launches, including Windows sign-in. Capture pauses when neither the player nor display meter is visible, including while hidden in the tray. It resumes when a meter returns. Choose Off to stop it.
 
 If capture fails, Amp97 switches to simulation. Silence or protected playback may give a flat display. After changing output devices, switch Off and reselect live mode. Use the source launcher to install dependencies. Older portable runtimes lack the new libraries.
 

@@ -120,7 +120,6 @@ class Integration:
             self.tray.show()
         if sys.platform == "win32" and not c.worker.demo:
             self.keys = Hotkeys(self.actions, ctypes.windll.user32)
-            app.installNativeEventFilter(self.keys)
             if c.settings.value("hotkeys", False, type=bool):
                 self.shortcuts(True)
 
@@ -149,6 +148,8 @@ class Integration:
             w.hide()
 
     def shortcuts(self, on):
+        if self.keys.active:
+            QApplication.instance().removeNativeEventFilter(self.keys)
         if on:
             conflict = self.keys.register()
             if conflict:
@@ -160,6 +161,8 @@ class Integration:
                 )
         else:
             self.keys.clear()
+        if on:
+            QApplication.instance().installNativeEventFilter(self.keys)
         self.c.settings.setValue("hotkeys", on)
 
     def set_auto(self, on):
@@ -195,3 +198,46 @@ class Integration:
             self.keys.clear()
         if self.tray:
             self.tray.hide()
+
+
+def working_set():
+    """Current process working set in MiB, queried only on demand."""
+    if sys.platform != "win32":
+        return "Windows only"
+
+    class Counters(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("faults", wintypes.DWORD),
+            ("peak", ctypes.c_size_t),
+            ("resident", ctypes.c_size_t),
+            ("other", ctypes.c_size_t * 6),
+        ]
+
+    counters = Counters()
+    counters.cb = ctypes.sizeof(counters)
+    if ctypes.windll.psapi.GetProcessMemoryInfo(
+        ctypes.c_void_p(-1), ctypes.byref(counters), counters.cb
+    ):
+        return f"{counters.resident/1048576:.1f} MiB"
+    return "Unavailable"
+
+
+def resources(controller):
+    import os, time
+
+    now = time.monotonic()
+    start, cpu = controller.cpu_samples[0]
+    elapsed = now - start
+    usage = (
+        f"{100*(time.process_time()-cpu)/elapsed:.1f}% of one core over {elapsed:.1f}s"
+        if elapsed >= 1
+        else "Still sampling"
+    )
+    QMessageBox.information(
+        controller.panels[0],
+        "Amp97 resource usage",
+        f"Process ID   {os.getpid()}\nCPU   {usage}\nWorking set   {working_set()}\n"
+        f"Media sessions   {len(controller.rows)}\nOutput capture   {'Active' if controller.capture else 'Inactive'}\n\n"
+        "These figures cover this Amp97 process only.",
+    )

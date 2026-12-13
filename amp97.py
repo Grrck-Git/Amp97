@@ -1,3 +1,5 @@
+from collections import deque
+import time
 import integration
 from PySide6.QtCore import QEvent
 import visual
@@ -137,7 +139,7 @@ class Panel(QWidget):
             label(263, 11, "×", gold, 10)
             p.end()
             return
-        if c.images and classic.draw(self, sprite, box, label):
+        if c.images and classic.draw(self, sprite, box, label, p):
             p.end()
             return
         bevel(0, 0, 275, 116)
@@ -175,7 +177,7 @@ class Panel(QWidget):
         elif self.k == "DISPLAY":
             box(9, 19, 257, 83, ink)
             label(16, 31, c.mode.upper() + "   /   CLICK TO TOGGLE", gold)
-            visual.draw(c, box, 16, 34, 248, 64)
+            visual.draw(c, box, 16, 34, 248, 64, p)
             label(
                 12,
                 112,
@@ -203,7 +205,7 @@ class Panel(QWidget):
                 if not sprite("numbers", x, 26, 9, 13, int(d) * 9, 0):
                     label(x, 39, d, green, 16)
             label(58, 37, ":", green, 12)
-            visual.draw(c, box, 15, 43, 76, 16)
+            visual.draw(c, box, 15, 43, 76, 16, p)
             box(110, 38, 156, 13, ink)
             label(113, 48, name[:30] or "NO SESSION", gold)
             for x, w, s in [
@@ -246,6 +248,7 @@ class Panel(QWidget):
         c = self.c
         if e.button() == Qt.MouseButton.RightButton or (x < 16 and y < 15):
             menu = QMenu(self)
+            menu.addAction("Resource usage", c.resources)
             if c.services:
                 c.services.populate(menu)
             modes = menu.addMenu("Visualization")
@@ -323,6 +326,7 @@ class Panel(QWidget):
             c.seek((x - 30) / 219 * c.current[4])
         elif 88 <= y < 107:
             if 16 <= x < 131:
+                self.update()
                 self.down = (x - 16) // 23
                 c.send(actions[self.down])
             elif 136 <= x < (188 if c.images else 167):
@@ -359,6 +363,7 @@ class Panel(QWidget):
                 w.move(r.topLeft() + delta)
 
     def mouseReleaseEvent(self, e):
+        self.update()
         self.drag = None
         self.down = -1
 
@@ -399,12 +404,16 @@ class Panel(QWidget):
 
 
 class Controller:
-    def __init__(self, demo):
+    def __init__(self, demo, minimal=False):
+        self.minimal = minimal
         self.services = None
         self.settings = QSettings("Amp97", "Demo" if demo else "Remote")
         self.images = {}
         self.frame = 0
-        self.half_tick = False
+        self.epoch = time.monotonic()
+        self.cpu_samples = deque([(self.epoch, time.process_time())], maxlen=11)
+        self.previous = {}
+        self.retiring = None
         self.notice_until = 0
         self.capture = None
         self.mode = self.last_mode = "Simulated"
@@ -431,6 +440,7 @@ class Controller:
         if path and Path(path).is_file():
             self.load(path)
         self.worker = Worker(demo)
+        self.worker.minimal = minimal
         self.worker.notice.connect(self.show_notice)
         self.worker.changed.connect(self.receive)
         self.worker.start()
@@ -441,7 +451,9 @@ class Controller:
             "Off" if self.settings.value("visualOff", False, type=bool) else "Simulated"
         )
         mode = self.settings.value("visualMode", default)
-        if mode in visual.MODES and (
+        if minimal:
+            self.mode = "Off"
+        elif mode in visual.MODES and (
             not mode.startswith("Live") or sys.platform == "win32"
         ):
             self.set_mode(mode)
@@ -490,23 +502,45 @@ class Controller:
             self.send("seek", max(0, min(value, self.current[4])))
 
     def set_mode(self, mode):
+        if self.minimal:
+            self.show_notice("Minimal mode")
+            return
         if mode.startswith("Live"):
-            if not self.capture:
-                self.capture = visual.Capture()
-                self.capture.start()
+            self.sync_capture(True)
             self.show_notice(mode)
         else:
-            if self.capture:
-                self.capture.stop.set()
-                self.capture = None
+            self.sync_capture(False)
             self.bars, self.trace = visual.EMPTY
         self.mode = mode
         if mode != "Off":
             self.last_mode = mode
         self.settings.setValue("visualMode", mode)
-        self.timer.setInterval(40 if self.capture else 80)
+        self.timer.setInterval(60 if self.capture else 80)
+        self.previous.clear()
+
+    def sync_capture(self, needed):
+        if not needed and self.capture:
+            self.capture.stop.set()
+            self.retiring, self.capture = self.capture, None
+            self.bars, self.trace = visual.EMPTY
+        elif needed and not self.capture:
+            if self.retiring and self.retiring.is_alive():
+                return
+            self.retiring = None
+            self.capture = visual.Capture()
+            self.capture.start()
+
+    def resources(self):
+        integration.resources(self)
 
     def tick(self):
+        now = time.monotonic()
+        if now - self.cpu_samples[-1][0] >= 1:
+            self.cpu_samples.append((now, time.process_time()))
+        shown = [w for w in self.panels if w.isVisible() and not w.isMinimized()]
+        self.worker.hidden = not shown
+        visible_meter = any(not w.shaded and w.k != "SOURCES" for w in shown)
+        self.sync_capture(visible_meter and self.mode.startswith("Live"))
         if self.capture and self.capture.error:
             print("Loopback unavailable:", self.capture.error, flush=True)
             self.set_mode("Simulated")
@@ -514,11 +548,49 @@ class Controller:
         if self.capture:
             values, self.trace = self.capture.latest
             self.bars = tuple(max(v, b - 2) for v, b in zip(values, self.bars))
-        self.half_tick = not self.half_tick
-        if not self.capture or self.half_tick:
-            self.frame += 1
-        for w in self.panels:
-            w.update()
+        self.frame = int((time.monotonic() - self.epoch) / 0.08)
+        name, title, playing, pos, length = self.current
+        notice = self.notice if self.frame < self.notice_until else ""
+        scrolling = len(notice or title) > 26
+        animated = visible_meter and (
+            self.capture or (self.mode == "Simulated" and playing)
+        )
+        delay = (
+            500
+            if not shown
+            else 60 if self.capture else 100 if animated or scrolling else 200
+        )
+        if self.timer.interval() != delay:
+            self.timer.setInterval(delay)
+        if not shown:
+            return
+        levels = (
+            self.trace
+            if self.mode == "Live oscilloscope"
+            else self.bars if self.capture else self.frame if animated else None
+        )
+        for w in shown:
+            key = (w.shaded, self.mode, w.zoom)
+            if w.k == "REMOTE":
+                key += (
+                    name,
+                    title,
+                    playing,
+                    int(pos),
+                    length,
+                    notice,
+                    self.frame // 3 if scrolling else 0,
+                    w.down,
+                    self.panels[1] in shown,
+                    self.panels[2] in shown,
+                )
+            elif w.k == "SOURCES":
+                key += (self.lock, w.offset, tuple((r[0], r[2]) for r in self.rows))
+            if not w.shaded and w.k != "SOURCES":
+                key += (levels,)
+            if self.previous.get(w) != key:
+                self.previous[w] = key
+                w.update()
 
     def level(self, i):
         if self.capture:
@@ -550,6 +622,7 @@ class Controller:
         except Exception as exc:
             QMessageBox.warning(None, "Cannot load skin", str(exc))
             return
+        self.previous.clear()
         self.settings.setValue("skin", path)
 
     def pin(self):
@@ -593,10 +666,31 @@ class Controller:
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    controller = Controller("--demo" in sys.argv)
-    controller.services = integration.Integration(controller)
+    if sys.platform == "win32" and "--demo" not in sys.argv:
+        from PySide6.QtCore import QLockFile, QStandardPaths
+
+        folder = (
+            Path(
+                QStandardPaths.writableLocation(
+                    QStandardPaths.StandardLocation.AppLocalDataLocation
+                )
+            )
+            / "Amp97"
+        )
+        folder.mkdir(parents=True, exist_ok=True)
+        lock = QLockFile(str(folder / "instance.lock"))
+        lock.setStaleLockTime(0)
+        if not lock.tryLock(0):
+            QMessageBox.information(
+                None, "Amp97", "Cannot start a second copy. Check the tray for Amp97."
+            )
+            sys.exit(1)
+    controller = Controller("--demo" in sys.argv, "--minimal" in sys.argv)
+    if not controller.minimal:
+        controller.services = integration.Integration(controller)
     app.exec()
-    controller.services.shutdown()
+    if controller.services:
+        controller.services.shutdown()
     if controller.capture:
         controller.capture.stop.set()
         controller.capture.join(2)

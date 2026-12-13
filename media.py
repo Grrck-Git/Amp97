@@ -76,6 +76,9 @@ class Worker(QThread):
         self.demo = demo
         self.commands = SimpleQueue()
         self.manager = None
+        self.hidden = False
+        self.minimal = False
+        self.metadata = {}
         self.pending = {}
         self.position = 47
         self.playing = True
@@ -100,7 +103,7 @@ class Worker(QThread):
                 self.changed.emit(data, "")
             except Exception as exc:
                 self.changed.emit([], str(exc))
-            for _ in range(10):
+            for _ in range(40 if self.hidden and not self.pending else 10):
                 if not self.commands.empty() or self.isInterruptionRequested():
                     break
                 await asyncio.sleep(0.08)
@@ -134,11 +137,15 @@ class Worker(QThread):
         if self.manager is None:
             self.manager = await Manager.request_async()
         rows = []
+        fresh = {}
         for i, session in enumerate(self.manager.get_sessions()):
             name = session.source_app_user_model_id
-            if action and source == name:
+            requested = bool(action and source == name)
+            if requested:
                 if action in ("seek", "relative"):
                     info = session.get_playback_info()
+                    if self.minimal and not info.controls.is_playback_position_enabled:
+                        raise RuntimeError("Seek unavailable in minimal mode")
                     self.pending.pop(name, None)
                     _, pending = await windows_seek(
                         session,
@@ -158,7 +165,6 @@ class Worker(QThread):
                     if not ok:
                         raise RuntimeError("Command declined by player")
                 action = ""
-            meta = await session.try_get_media_properties_async()
             line = session.get_timeline_properties()
             info = session.get_playback_info()
             playing = info.playback_status == Status.PLAYING
@@ -172,7 +178,23 @@ class Worker(QThread):
                     del self.pending[name]
                     print(f"{result} reported={pos:.2f}s", flush=True)
                     self.notice.emit(result)
-            title = " - ".join(filter(None, (meta.artist, meta.title)))
+            key = (i, name)
+            now = time.monotonic()
+            cached = self.metadata.get(key)
+            if (
+                not requested
+                and cached
+                and cached[0] > now
+                and cached[1:3] == (playing, length)
+                and pos >= cached[3] - 1
+            ):
+                title = cached[4]
+                expires = cached[0]
+            else:
+                meta = await session.try_get_media_properties_async()
+                title = " - ".join(filter(None, (meta.artist, meta.title)))
+                expires = now + (3 if playing else 10)
+            fresh[key] = (expires, playing, length, pos, title)
             rows.append(
                 (
                     name,
@@ -182,6 +204,7 @@ class Worker(QThread):
                     length,
                 )
             )
+        self.metadata = fresh
         return rows
 
     def mac(self, source, action, value):

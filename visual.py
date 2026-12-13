@@ -1,11 +1,20 @@
 """In-memory analysis of Windows default output. No input-device fallback."""
 
 from collections import deque
+from functools import lru_cache
 from threading import Event, Thread
 from time import monotonic
 
 MODES = ("Simulated", "Live spectrum", "Live oscilloscope", "Off")
 EMPTY = ((0,) * 31, (0.0,) * 248)
+
+
+@lru_cache(maxsize=2)
+def plan(n, rate):
+    import numpy as np
+
+    edges = np.geomspace(35, min(18000, rate / 2), 32)
+    return np.hanning(n), np.clip(np.round(edges * n / rate).astype(int), 1, n // 2)
 
 
 def analyze(data, channels, rate):
@@ -17,9 +26,8 @@ def analyze(data, channels, rate):
     # Use the strongest channel so opposite-phase stereo cannot cancel.
     mono = samples[:, np.argmax((samples**2).mean(axis=0))]
     n = len(mono)
-    freq = np.abs(np.fft.rfft(mono * np.hanning(n))) * 4 / n
-    edges = np.geomspace(35, min(18000, rate / 2), 32)
-    bins = np.clip(np.round(edges * n / rate).astype(int), 1, n // 2)
+    window, bins = plan(n, rate)
+    freq = np.abs(np.fft.rfft(mono * window)) * 4 / n
     peaks = [freq[a : max(a + 1, b)].max() for a, b in zip(bins, bins[1:])]
     bars = np.clip(np.round((20 * np.log10(np.maximum(peaks, 1e-6)) + 64) / 4), 0, 15)
     # Trigger the trace near a rising zero crossing.
@@ -63,7 +71,7 @@ class Capture(Thread):
                     stream_callback=callback,
                 ) as stream:
                     last = monotonic()
-                    while not self.stop.wait(0.02):
+                    while not self.stop.wait(0.05):
                         if not stream.is_active():
                             raise RuntimeError("Output stream stopped")
                         if queue:
@@ -77,7 +85,28 @@ class Capture(Thread):
             self.latest = EMPTY
 
 
-def draw(c, box, x, y, width, height):
+@lru_cache(maxsize=64)
+def column(colors, step, height, level):
+    from PySide6.QtGui import QColor, QPainter, QImage
+
+    img = QImage(step - 1, height, QImage.Format.Format_ARGB32_Premultiplied)
+    img.fill(0)
+    painter = QPainter(img)
+    for j in range(level):
+        fallback = "#8fff70" if j < 9 else "#ffc155" if j < 12 else "#ff6547"
+        shade = colors[17 - j] if len(colors) > 17 - j else fallback
+        painter.fillRect(
+            0,
+            height - (j + 1) * (height // 16),
+            step - 1,
+            max(1, height // 16 - 1),
+            QColor(shade),
+        )
+    painter.end()
+    return img
+
+
+def draw(c, box, x, y, width, height, painter):
     colors = c.images.get("viscolor.txt", [])
 
     def color(i, default):
@@ -105,13 +134,7 @@ def draw(c, box, x, y, width, height):
     step = width // count
     for i in range(count):
         level = c.level(round(i * 30 / (count - 1)))
-        for j in range(level):
-            box(
-                x + i * step,
-                y + height - 1 - j * (height // 16),
-                step - 1,
-                max(1, height // 16 - 1),
-                color(
-                    17 - j, "#8fff70" if j < 9 else "#ffc155" if j < 12 else "#ff6547"
-                ),
+        if level:
+            painter.drawImage(
+                x + i * step, y, column(tuple(colors), step, height, level)
             )

@@ -75,7 +75,9 @@ class Tests(unittest.TestCase):
                 time.sleep(0.02)
             self.assertTrue(c.current[2])
             for i, p in enumerate(c.panels):
-                self.assertEqual(p.grab().width(), 550)
+                self.assertEqual(
+                    p.grab().width(), round(p.width() * p.devicePixelRatioF())
+                )
             c.send("pause")
             c.seek(100)
             for _ in range(100):
