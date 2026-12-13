@@ -2,7 +2,7 @@
 
 ## 0.1.5 — Experimental Windows Apple Music seeking
 
-Apple Music reported external seeking disabled and ignored both requests. When disabled, Amp97 now tries Windows UI Automation through local Windows PowerShell to set a unique matching Apple Music slider. Keep the full player open. No keyboard or mouse input is sent. Native slider availability is unverified.
+Apple Music reported external seeking disabled and ignored both requests. When disabled, Amp97 now tries Windows UI Automation through local Windows PowerShell to set a unique matching Apple Music slider. Keep the full player open. No keyboard or mouse input is sent. A live Windows test confirmed repeated +10-second jumps in Apple Music. Backward seeking and minimized playback remain unverified.
 
 ## 0.1.4 — Windows seek diagnostics
 
