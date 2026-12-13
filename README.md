@@ -122,7 +122,11 @@ Amp97 ships with its own default appearance and includes no third-party skin arc
 
 Amp97’s classic skin reader and renderer are implemented in Python and Qt. The project includes no Winamp or Webamp source code. The names of third-party products identify compatible software and file formats.
 
-This repository currently has no license granting general permission to redistribute Amp97’s code. See the [third-party license guide](THIRD_PARTY_NOTICES.md) for the Python runtime, libraries and packaging considerations. If you package a build, review the applicable [Qt for Python licensing terms](https://doc.qt.io/qtforpython-6/licenses.html) and the licenses and notices for everything you distribute.
+Amp97 is released under the [MIT License](LICENSE). Copyright (c) 2026 Garrick.co.
+
+You can use, modify, share and sell copies of Amp97. Include the copyright and permission notices in all copies or substantial portions of the software.
+
+Third-party dependencies retain their own licenses. See the [third-party license guide](THIRD_PARTY_NOTICES.md) for the Python runtime, libraries and packaging considerations. If you package a build, review the applicable [Qt for Python licensing terms](https://doc.qt.io/qtforpython-6/licenses.html) and the licenses and notices for everything you distribute.
 
 ---
 
