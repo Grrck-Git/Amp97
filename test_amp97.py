@@ -83,3 +83,31 @@ class WindowsSeekTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(check_seek(jump, 52, 2, 1), "Seek confirmed")
         self.assertEqual(check_seek((0, 40, 30, True), 30, 2, 0), "Seek confirmed")
         self.assertEqual(check_seek((0, 40, 50, False), 42, 2, 1), "Seek unavailable")
+
+    async def test_apple_slider_only_when_disabled(self):
+        from unittest.mock import Mock, AsyncMock, patch
+        from media import windows_seek
+
+        session = Mock(source_app_user_model_id="AppleInc.AppleMusic_test!App")
+        session.try_change_playback_position_async = AsyncMock(return_value=True)
+        controls = session.get_playback_info().controls
+        controls.is_playback_position_enabled = False
+        line = session.get_timeline_properties.return_value
+        line.min_seek_time.total_seconds.return_value = 0
+        line.max_seek_time.total_seconds.return_value = 240
+        with patch("media.timeline", return_value=(185, 240)), patch(
+            "apple_slider.seek", return_value=True
+        ) as slider:
+            report = Mock()
+            await windows_seek(session, True, 10, True, 1, report)
+            slider.assert_called_once_with(185, 240, 195)
+            slider.return_value = False
+            self.assertEqual(
+                await windows_seek(session, True, -10, True, 1, report), (False, None)
+            )
+            session.try_change_playback_position_async.assert_not_awaited()
+            controls.is_playback_position_enabled = True
+            await windows_seek(session, True, 10, True, 1, report)
+            session.try_change_playback_position_async.assert_awaited_once_with(
+                1950000000
+            )

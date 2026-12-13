@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.1.5 — Experimental Windows Apple Music seeking
+
+Apple Music reported external seeking disabled and ignored both requests. When disabled, Amp97 now tries Windows UI Automation through local Windows PowerShell to set a unique matching Apple Music slider. Keep the full player open. No keyboard or mouse input is sent. Native slider availability is unverified.
+
 ## 0.1.4 — Windows seek diagnostics
 
 Apple Music playback time advances, but ten-second jumps still fail in 0.1.3. The title now shows the seek result after a short delay. The console reports seek capability and positions without track metadata. Confirmation is an estimate and may miss delayed updates. This build diagnoses the issue without adding a second playback command.

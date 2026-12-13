@@ -31,6 +31,19 @@ async def windows_seek(session, relative, value, playing, rate, report=None):
             f"Seek enabled={enabled} before={pos:.2f}s target={target:.2f}s", flush=True
         )
     started = time.monotonic()
+    if (
+        report
+        and not enabled
+        and "applemusic" in session.source_app_user_model_id.lower()
+    ):
+        import apple_slider
+
+        report("Checking Apple slider")
+        if not apple_slider.seek(pos, length, target):
+            report("No Apple seek slider")
+            return False, None
+        report("Apple slider requested")
+        return True, (time.monotonic(), pos, target, True)
     ok = await session.try_change_playback_position_async(round(target * 10**7))
     if report:
         if not ok:
