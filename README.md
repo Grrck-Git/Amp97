@@ -104,6 +104,8 @@ Start playback in another app first. Click the track bar to seek. EQ toggles the
 
 Still have a favorite skin from the dial-up days? Amp97 reads classic Winamp 2.x **`.wsz`** archives directly. You can also use a ZIP containing the classic bitmap files.
 
+[Browse the Winamp Skin Museum](https://skins.webamp.org/) to preview classic skins and download a favorite. The museum is an independent archive. Check each skin’s terms before sharing it.
+
 1. Drag a trusted skin onto any Amp97 window, or click **SKIN** and choose the archive. With a skin loaded, the eject button opens the picker.
 2. Amp97 remembers the file location. Keep the archive there to reload it next time.
 3. Right-click and select **Restore Amp97** to return to the built-in appearance.
@@ -120,7 +122,7 @@ Amp97 ships with its own default appearance and includes no third-party skin arc
 
 Amp97’s classic skin reader and renderer are implemented in Python and Qt. The project includes no Winamp or Webamp source code. The names of third-party products identify compatible software and file formats.
 
-This repository currently has no license granting general permission to redistribute Amp97’s code. Its [dependencies](requirements.txt) have their own licenses. If you package a build, review the applicable [Qt for Python licensing terms](https://doc.qt.io/qtforpython-6/licenses.html) and the licenses and notices for everything you distribute.
+This repository currently has no license granting general permission to redistribute Amp97’s code. See the [third-party license guide](THIRD_PARTY_NOTICES.md) for the Python runtime, libraries and packaging considerations. If you package a build, review the applicable [Qt for Python licensing terms](https://doc.qt.io/qtforpython-6/licenses.html) and the licenses and notices for everything you distribute.
 
 ---
 
