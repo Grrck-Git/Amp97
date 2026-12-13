@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.1.4 — Windows seek diagnostics
+
+Apple Music playback time advances, but ten-second jumps still fail in 0.1.3. The title now shows the seek result after a short delay. The console reports seek capability and positions without track metadata. Confirmation is an estimate and may miss delayed updates. This build diagnoses the issue without adding a second playback command.
+
 ## 0.1.3 — Windows seeking
 
 Windows testing with Apple Music confirmed all three panels, skip, play/pause and the skin picker. The display remains simulated. The ten-second controls now request a fresh timeline, account for elapsed playback, and work without a published duration when the player accepts seeking. A rejected request displays a message. Mock Windows tests and Linux smoke tests passed. Apple Music seeking still needs a live retest.

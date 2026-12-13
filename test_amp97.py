@@ -73,3 +73,13 @@ class WindowsSeekTests(unittest.IsolatedAsyncioTestCase):
             send.return_value = False
             self.assertFalse(await windows_seek(session, True, 10, True, 1))
             send.assert_awaited_with(150000000)
+
+    def test_seek_confirmation(self):
+        from media import check_seek
+
+        jump = (0, 40, 50, True)
+        self.assertIsNone(check_seek(jump, 41, 1, 1))
+        self.assertEqual(check_seek(jump, 42, 2, 1), "Seek unconfirmed")
+        self.assertEqual(check_seek(jump, 52, 2, 1), "Seek confirmed")
+        self.assertEqual(check_seek((0, 40, 30, True), 30, 2, 0), "Seek confirmed")
+        self.assertEqual(check_seek((0, 40, 50, False), 42, 2, 1), "Seek unavailable")

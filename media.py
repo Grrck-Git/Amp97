@@ -17,7 +17,7 @@ def timeline(line, playing, rate, now):
     return max(0, min(pos, length) if length else pos), length
 
 
-async def windows_seek(session, relative, value, playing, rate):
+async def windows_seek(session, relative, value, playing, rate, report=None):
     line = session.get_timeline_properties()
     pos, length = timeline(line, playing, rate, time.time())
     target = pos + value if relative else value
@@ -25,17 +25,45 @@ async def windows_seek(session, relative, value, playing, rate):
     if upper > 0:
         target = min(target, upper)
     target = max(0, line.min_seek_time.total_seconds(), target)
-    return await session.try_change_playback_position_async(round(target * 10**7))
+    if report:
+        enabled = session.get_playback_info().controls.is_playback_position_enabled
+        print(
+            f"Seek enabled={enabled} before={pos:.2f}s target={target:.2f}s", flush=True
+        )
+    started = time.monotonic()
+    ok = await session.try_change_playback_position_async(round(target * 10**7))
+    if report:
+        if not ok:
+            report("Seek rejected" if enabled else "Seek unavailable")
+        else:
+            report("Seek requested")
+            return ok, (started, pos, target, enabled)
+        return ok, None
+    return ok
+
+
+def check_seek(pending, pos, now, speed):
+    started, before, target, enabled = pending
+    elapsed = now - started
+    if elapsed < 1.5:
+        return None
+    if abs(target - before) < 3:
+        return "Seek near boundary"
+    if abs(pos - target - elapsed * speed) <= 2:
+        return "Seek confirmed"
+    return "Seek unconfirmed" if enabled else "Seek unavailable"
 
 
 class Worker(QThread):
     changed = Signal(object, str)
+    notice = Signal(str)
 
     def __init__(self, demo=False):
         super().__init__()
         self.demo = demo
         self.commands = SimpleQueue()
         self.manager = None
+        self.pending = {}
         self.position = 47
         self.playing = True
         self.track = 0
@@ -98,28 +126,39 @@ class Worker(QThread):
             if action and source == name:
                 if action in ("seek", "relative"):
                     info = session.get_playback_info()
-                    ok = await windows_seek(
+                    self.pending.pop(name, None)
+                    _, pending = await windows_seek(
                         session,
                         action == "relative",
                         value,
                         info.playback_status == Status.PLAYING,
                         info.playback_rate,
+                        self.notice.emit,
                     )
-                    if not ok:
-                        raise RuntimeError("Player declined seek")
+                    if pending:
+                        self.pending[name] = pending
                 else:
                     verb = {"next": "skip_next", "previous": "skip_previous"}.get(
                         action, action
                     )
                     ok = await getattr(session, f"try_{verb}_async")()
-                if not ok:
-                    raise RuntimeError("Command declined by player")
+                    if not ok:
+                        raise RuntimeError("Command declined by player")
                 action = ""
             meta = await session.try_get_media_properties_async()
             line = session.get_timeline_properties()
             info = session.get_playback_info()
             playing = info.playback_status == Status.PLAYING
             pos, length = timeline(line, playing, info.playback_rate, time.time())
+            if name in self.pending:
+                speed = info.playback_rate if info.playback_rate is not None else 1
+                result = check_seek(
+                    self.pending[name], pos, time.monotonic(), speed if playing else 0
+                )
+                if result:
+                    del self.pending[name]
+                    print(f"{result} reported={pos:.2f}s", flush=True)
+                    self.notice.emit(result)
             title = " - ".join(filter(None, (meta.artist, meta.title)))
             rows.append(
                 (

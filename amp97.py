@@ -283,18 +283,21 @@ class Controller:
         if path and Path(path).is_file():
             self.load(path)
         self.worker = Worker(demo)
+        self.worker.notice.connect(self.show_notice)
         self.worker.changed.connect(self.receive)
         self.worker.start()
         self.timer = QTimer()
         self.timer.timeout.connect(self.tick)
         self.timer.start(80)
 
+    def show_notice(self, message):
+        self.notice = message
+        self.notice_until = self.frame + 100
+
     def receive(self, rows, error):
         if error:
             self.notice = error
             self.notice_until = self.frame + 50
-            if error == "Player declined seek":
-                return
         self.rows = rows
         self.select()
         if error:
