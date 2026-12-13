@@ -2,7 +2,7 @@
 
 ## 0.3.0 — Desktop controls
 
-Added magnetic docking, group dragging, per-panel windowshade, 1×–4× scaling, always-on-top and layout recovery. Exact panel positions now survive restart at the top edge. Nine tests passed on Linux offscreen. Render checks covered default and three classic skins at all scales. Native Windows interaction still needs testing.
+Added magnetic docking, group dragging, per-panel windowshade, 1×–4× scaling, always-on-top and layout recovery. Exact panel positions now survive restart at the top edge. Nine tests passed on Linux offscreen. Render checks covered default and three classic skins at all scales. Windows testing confirmed the desktop controls work. Minor issue deferred to a future update — collapsed windows use the default Amp97 bar instead of the selected skin.
 
 ## 0.2.0 — Classic skins across three windows
 
