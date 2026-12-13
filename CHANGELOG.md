@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.2.0 — Classic skins across three windows
+
+Added bitmap titles, playback indicators, panel buttons, palette support, simulated EQ sliders and playlist frames. Offscreen Linux demo checks covered Green-Dimension-V2, MacOSXAqua1-5 and TopazAmp1-2 from the [Webamp demo collection](https://github.com/captbaritone/webamp/tree/master/packages/webamp-demo/skins). No skin archives are bundled. Windows skin testing remains pending.
+
 ## 0.1.5 — Experimental Windows Apple Music seeking
 
 Apple Music reported external seeking disabled and ignored both requests. When disabled, Amp97 now tries Windows UI Automation through local Windows PowerShell to set a unique matching Apple Music slider. Keep the full player open. No keyboard or mouse input is sent. A live Windows test confirmed both ten-second jump buttons and click-to-seek on the Amp97 progress bar in Apple Music. Seeking with Apple Music minimized remains unverified.

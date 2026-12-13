@@ -22,6 +22,48 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 skin(path)
 
+    def test_palette(self):
+        import classic
+
+        self.assertEqual(
+            classic.read_colors("viscolor.txt", b"1,2,3, // background"), ["#010203"]
+        )
+        self.assertEqual(
+            classic.read_colors("pledit.txt", b"[Text]\nSelectedBG=#00aaFF"),
+            {"selectedbg": "#00aaFF"},
+        )
+
+    def test_classic_controls(self):
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import Qt, QPoint
+        from unittest.mock import Mock
+        from amp97 import Panel
+
+        app = QApplication.instance() or QApplication([])
+        c = Mock(
+            frame=0,
+            notice_until=0,
+            current=("Test", "ABC", True, 60, 180),
+            lock="",
+            rows=[("Test", "ABC", True, 60, 180)],
+        )
+        c.level.return_value = 0
+        img = QImage(275, 116, QImage.Format.Format_RGB32)
+        img.fill(0xFF112233)
+        sheet = img.copy()
+        sheet.fill(0xFFABCDEF)
+        c.images = {"main.bmp": img, "text.bmp": sheet, "pledit.bmp": img}
+        c.panels = [Panel(c, key) for key in ("REMOTE", "DISPLAY", "SOURCES")]
+        remote = c.panels[0]
+        result = remote.grab().toImage()
+        factor = 2 * result.devicePixelRatio()
+        self.assertEqual(result.pixel(int(112 * factor), int(28 * factor)), 0xFFABCDEF)
+        for x, delta in [(120, -10), (170, 10)]:
+            QTest.mouseClick(remote, Qt.MouseButton.LeftButton, pos=QPoint(2 * x, 124))
+            c.jump.assert_called_with(delta)
+        QTest.mouseClick(c.panels[2], Qt.MouseButton.LeftButton, pos=QPoint(60, 64))
+        self.assertEqual(c.lock, "Test")
+
     def test_demo(self):
         app = QApplication.instance() or QApplication([])
         c = Controller(True)

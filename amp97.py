@@ -1,3 +1,4 @@
+import classic
 import sys, zipfile, math
 from pathlib import Path
 from PySide6.QtWidgets import QApplication, QWidget, QFileDialog, QMessageBox, QMenu
@@ -13,10 +14,18 @@ def skin(path):
             raise ValueError("Too many entries")
         for item in z.infolist():
             key = item.filename.replace("\\", "/").split("/")[-1].lower()
+            if key in ("pledit.txt", "viscolor.txt") and item.file_size <= 65536:
+                images[key] = classic.read_colors(key, z.read(item))
+                continue
+            if key == "nums_ex.bmp" and "numbers.bmp" not in images:
+                key = "numbers.bmp"
             if (
                 key
                 not in (
                     "main.bmp",
+                    "playpaus.bmp",
+                    "text.bmp",
+                    "shufrep.bmp",
                     "cbuttons.bmp",
                     "numbers.bmp",
                     "posbar.bmp",
@@ -91,6 +100,9 @@ class Panel(QWidget):
             p.drawImage(x, y, img, a, b, w, h)
             return True
 
+        if c.images and classic.draw(self, sprite, box, label):
+            p.end()
+            return
         bevel(0, 0, 275, 116)
         if self.k == "REMOTE":
             sprite("main", 0, 0, 275, 116)
@@ -214,7 +226,7 @@ class Panel(QWidget):
             else:
                 self.windowHandle().startSystemMove()
         elif self.k == "SOURCES":
-            i = (y - 20) // 13
+            i = (y - 20) // (9 if "pledit.bmp" in c.images else 13)
             if i == 0:
                 c.lock = ""
             elif 1 <= i <= 5 and self.offset + i <= len(c.rows):
@@ -233,7 +245,7 @@ class Panel(QWidget):
             if 16 <= x < 131:
                 self.down = (x - 16) // 23
                 c.send(actions[self.down])
-            elif 136 <= x < 167:
+            elif 136 <= x < (188 if c.images else 167):
                 c.choose()
 
     def mouseReleaseEvent(self, e):

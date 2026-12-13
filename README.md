@@ -34,7 +34,7 @@ Append `--demo` for a simulated two-track session on any platform. Run the same 
 
 Start playback in another app first. Click the track bar to seek. EQ toggles a simulated display. Click inside it to disable animation. PL toggles sources. Automatic follows the first playing session or falls back to the first available session. Click a source to lock. Drag title bars to arrange windows. Right-click for the menu. Quit via the menu or main close button to save layout.
 
-Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. It supports MAIN, TITLEBAR, CBUTTONS, NUMBERS, POSBAR and portions of EQMAIN and PLEDIT. Amp97 overlays its own labels and controls. Custom fonts, regions, palettes, full auxiliary frames and Modern skins are pending. No third-party artwork included.
+Use SKIN or drop a trusted classic .wsz archive. Restore Amp97 from the menu. The loader reads nested, case-insensitive BMP names directly from ZIP. Classic mode uses bitmap text, digits, playback sprites, EQ and playlist frames, PLEDIT.TXT colors and VISCOLOR.TXT spectrum colors. Click eject or SKIN to change skins. The EQ sliders simulate levels and PL lists media sessions. The original playlist footer is decorative. Amp97 keeps the ten-second jump controls in the volume area. Unsupported characters use a system font. Custom regions, windowshade and Modern skins are pending. No third-party artwork included.
 
 ## Platform checks still needed
 
