@@ -8,6 +8,26 @@ from queue import SimpleQueue
 from PySide6.QtCore import QThread, Signal
 
 
+def timeline(line, playing, rate, now):
+    length = max(0, line.end_time.total_seconds(), line.max_seek_time.total_seconds())
+    pos = line.position.total_seconds()
+    if playing and line.last_updated_time.year > 1970:
+        elapsed = max(0, now - line.last_updated_time.timestamp())
+        pos += elapsed * (1 if rate is None else rate)
+    return max(0, min(pos, length) if length else pos), length
+
+
+async def windows_seek(session, relative, value, playing, rate):
+    line = session.get_timeline_properties()
+    pos, length = timeline(line, playing, rate, time.time())
+    target = pos + value if relative else value
+    upper = line.max_seek_time.total_seconds() or length
+    if upper > 0:
+        target = min(target, upper)
+    target = max(0, line.min_seek_time.total_seconds(), target)
+    return await session.try_change_playback_position_async(round(target * 10**7))
+
+
 class Worker(QThread):
     changed = Signal(object, str)
 
@@ -76,10 +96,17 @@ class Worker(QThread):
         for i, session in enumerate(self.manager.get_sessions()):
             name = session.source_app_user_model_id
             if action and source == name:
-                if action == "seek":
-                    ok = await session.try_change_playback_position_async(
-                        round(value * 10**7)
+                if action in ("seek", "relative"):
+                    info = session.get_playback_info()
+                    ok = await windows_seek(
+                        session,
+                        action == "relative",
+                        value,
+                        info.playback_status == Status.PLAYING,
+                        info.playback_rate,
                     )
+                    if not ok:
+                        raise RuntimeError("Player declined seek")
                 else:
                     verb = {"next": "skip_next", "previous": "skip_previous"}.get(
                         action, action
@@ -90,15 +117,17 @@ class Worker(QThread):
                 action = ""
             meta = await session.try_get_media_properties_async()
             line = session.get_timeline_properties()
-            playing = session.get_playback_info().playback_status == Status.PLAYING
+            info = session.get_playback_info()
+            playing = info.playback_status == Status.PLAYING
+            pos, length = timeline(line, playing, info.playback_rate, time.time())
             title = " - ".join(filter(None, (meta.artist, meta.title)))
             rows.append(
                 (
                     name,
                     title,
                     playing,
-                    line.position.total_seconds(),
-                    line.end_time.total_seconds(),
+                    pos,
+                    length,
                 )
             )
         return rows

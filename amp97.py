@@ -137,7 +137,9 @@ class Panel(QWidget):
         else:
             box(10, 21, 90, 40, ink)
             box(110, 22, 156, 13, ink)
-            text = title.upper() or "WAITING FOR MEDIA"
+            text = (
+                c.notice if c.frame < c.notice_until else title
+            ).upper() or "WAITING FOR MEDIA"
             if len(text) > 26:
                 text += "   ***   "
                 n = c.frame // 3 % len(text)
@@ -224,7 +226,7 @@ class Panel(QWidget):
             if 219 <= x < 265:
                 c.toggle(1 if x < 242 else 2)
             elif 107 <= x < 194:
-                c.seek(c.current[3] + (-10 if x < 151 else 10))
+                c.jump(-10 if x < 151 else 10)
         elif 72 <= y < 83:
             c.seek((x - 30) / 219 * c.current[4])
         elif 88 <= y < 107:
@@ -265,6 +267,7 @@ class Controller:
         self.settings = QSettings("Amp97", "Demo" if demo else "Remote")
         self.images = {}
         self.frame = 0
+        self.notice_until = 0
         self.sim = True
         self.lock = ""
         self.rows = []
@@ -287,6 +290,11 @@ class Controller:
         self.timer.start(80)
 
     def receive(self, rows, error):
+        if error:
+            self.notice = error
+            self.notice_until = self.frame + 50
+            if error == "Player declined seek":
+                return
         self.rows = rows
         self.select()
         if error:
@@ -311,6 +319,12 @@ class Controller:
     def send(self, action, value=0):
         if self.current[0]:
             self.worker.commands.put((self.current[0], action, value))
+
+    def jump(self, delta):
+        if sys.platform == "win32" and not self.worker.demo:
+            self.send("relative", delta)
+        else:
+            self.seek(self.current[3] + delta)
 
     def seek(self, value):
         if self.current[4] > 0:

@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.1.3 — Windows seeking
+
+Windows testing with Apple Music confirmed all three panels, skip, play/pause and the skin picker. The display remains simulated. The ten-second controls now request a fresh timeline, account for elapsed playback, and work without a published duration when the player accepts seeking. A rejected request displays a message. Mock Windows tests and Linux smoke tests passed. Apple Music seeking still needs a live retest.
+
 ## 0.1.2 — Windows Python detection
 
 Fixed the source launcher requiring Python 3.12. It now checks for extracted app files and prefers bundled Python, then an existing virtual environment, then installed x64 Python 3.12 through 3.10. Verified Windows 3.10 dependency resolution and Linux smoke tests. Native launch remains unverified.

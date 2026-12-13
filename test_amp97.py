@@ -48,3 +48,28 @@ class Tests(unittest.TestCase):
         finally:
             c.worker.requestInterruption()
             c.worker.wait()
+
+
+class WindowsSeekTests(unittest.IsolatedAsyncioTestCase):
+    async def test_relative_seek(self):
+        from datetime import datetime, timedelta, timezone
+        from unittest.mock import Mock, AsyncMock, patch
+        from media import windows_seek
+
+        session = Mock()
+        line = session.get_timeline_properties.return_value
+        line.last_updated_time = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        line.position = timedelta(seconds=6)
+        line.min_seek_time = line.max_seek_time = line.end_time = timedelta()
+        send = session.try_change_playback_position_async = AsyncMock(return_value=True)
+        with patch(
+            "media.time.time", return_value=line.last_updated_time.timestamp() + 4
+        ):
+            await windows_seek(session, True, 10, True, None)
+            send.assert_awaited_with(200000000)
+            await windows_seek(session, True, -10, False, None)
+            send.assert_awaited_with(0)
+            line.max_seek_time = timedelta(seconds=15)
+            send.return_value = False
+            self.assertFalse(await windows_seek(session, True, 10, True, 1))
+            send.assert_awaited_with(150000000)
