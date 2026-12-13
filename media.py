@@ -1,0 +1,143 @@
+"""One worker owns all OS media objects."""
+
+import asyncio
+import sys
+import time
+import subprocess
+from queue import SimpleQueue
+from PySide6.QtCore import QThread, Signal
+
+
+class Worker(QThread):
+    changed = Signal(object, str)
+
+    def __init__(self, demo=False):
+        super().__init__()
+        self.demo = demo
+        self.commands = SimpleQueue()
+        self.manager = None
+        self.position = 47
+        self.playing = True
+        self.track = 0
+
+    def run(self):
+        asyncio.run(self.loop())
+
+    async def loop(self):
+        while not self.isInterruptionRequested():
+            args = self.commands.get() if not self.commands.empty() else ("", "", 0)
+            try:
+                if self.demo:
+                    data = self.sample(*args)
+                elif sys.platform == "win32":
+                    data = await self.windows(*args)
+                elif sys.platform == "darwin":
+                    data = self.mac(*args)
+                else:
+                    self.changed.emit([], "Use --demo on Linux")
+                    return
+                self.changed.emit(data, "")
+            except Exception as exc:
+                self.changed.emit([], str(exc))
+            for _ in range(10):
+                if not self.commands.empty() or self.isInterruptionRequested():
+                    break
+                await asyncio.sleep(0.08)
+
+    def sample(self, source, action, value):
+        now = time.monotonic()
+        if self.playing:
+            self.position += now - getattr(self, "last", now)
+        self.last = now
+        if action == "stop":
+            self.playing = False
+            self.position = 0
+        if action in ("play", "pause"):
+            self.playing = action == "play"
+        if action in ("next", "previous"):
+            self.track += 1 if action == "next" else -1
+            self.position = 0
+        if action == "seek":
+            self.position = value
+        title = ["Night Drive - Signal City", "Polaroid - Late Checkout"][
+            self.track % 2
+        ]
+        return [("DEMO", title, self.playing, self.position % 254, 254)]
+
+    async def windows(self, source, action, value):
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager as Manager,
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
+        )
+
+        if self.manager is None:
+            self.manager = await Manager.request_async()
+        rows = []
+        for i, session in enumerate(self.manager.get_sessions()):
+            name = session.source_app_user_model_id
+            if action and source == name:
+                if action == "seek":
+                    ok = await session.try_change_playback_position_async(
+                        round(value * 10**7)
+                    )
+                else:
+                    verb = {"next": "skip_next", "previous": "skip_previous"}.get(
+                        action, action
+                    )
+                    ok = await getattr(session, f"try_{verb}_async")()
+                if not ok:
+                    raise RuntimeError("Command declined by player")
+                action = ""
+            meta = await session.try_get_media_properties_async()
+            line = session.get_timeline_properties()
+            playing = session.get_playback_info().playback_status == Status.PLAYING
+            title = " - ".join(filter(None, (meta.artist, meta.title)))
+            rows.append(
+                (
+                    name,
+                    title,
+                    playing,
+                    line.position.total_seconds(),
+                    line.end_time.total_seconds(),
+                )
+            )
+        return rows
+
+    def mac(self, source, action, value):
+        rows = []
+        for app in ("Music", "Spotify"):
+            cmd = ""
+            if app == source:
+                cmd = {
+                    "next": "next track",
+                    "previous": "previous track",
+                    "seek": f"set player position to {int(value)}",
+                }.get(action, action)
+            script = f"""
+            if application "{app}" is running then
+                tell application "{app}"
+                    {cmd}
+                    if player state is stopped then return ""
+                    return (player state as text) & tab & (player position as text) & tab & (duration of current track as text) & tab & artist of current track & " - " & name of current track
+                end tell
+            end if"""
+            result = subprocess.run(
+                ["osascript", "-e", script], capture_output=True, text=True, timeout=30
+            )
+            if result.returncode and ("-1743" in result.stderr or cmd):
+                raise RuntimeError(result.stderr)
+            if result.stdout.strip():
+                state, pos, length, title = result.stdout.strip().split("\t", 3)
+                duration = float(length.replace(",", ".")) / (
+                    1000 if app == "Spotify" else 1
+                )
+                rows.append(
+                    (
+                        app,
+                        title,
+                        state == "playing",
+                        float(pos.replace(",", ".")),
+                        duration,
+                    )
+                )
+        return rows
