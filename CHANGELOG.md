@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.5.1 — Half-step scaling
+
+Added 1.5×, 2.5× and 3.5× across all panels and compact bars. Existing preferences are preserved. Windows feedback also confirmed the global shortcuts work.
+
 ## 0.5.0 — Desktop integration
 
 Added a tray icon with playback controls, minimize to tray, optional Windows sign-in launch and optional global shortcuts. The Windows launcher closes its setup console for normal playback. Use Amp97.cmd --debug for diagnostics. Visualization mode now persists, including live output capture. Tray hiding leaves capture active until turned off. Windows registry, tray and shortcut tests used mocks. Native Windows checks are pending.

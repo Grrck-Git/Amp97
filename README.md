@@ -48,7 +48,7 @@ Start at Windows sign-in is optional and off by default. It registers pythonw.ex
 
 - Drag a title bar near another window or a screen edge to snap within 12 desktop pixels. Touching panels move together. Shift-drag moves just one panel. Hold Alt while dragging to skip snapping.
 - Double-click the middle of any title bar to toggle its 14-pixel windowshade. The compact remote keeps previous, play/pause and next. Compact bars use Amp97 styling with every skin.
-- Right-click any panel for Windowshade, Scale (1× to 4×), Always on top and Reset layout. Scale and pinning apply to all panels.
+- Right-click any panel for Windowshade, Scale (1× to 4× in 0.5× steps), Always on top and Reset layout. Scale and pinning apply to all panels.
 - Quit from the menu or close the main player to save positions, visibility, scale, pinning and individual shades. Reset layout restores a visible stack on the main player's screen. Large scales can exceed your desktop height.
 
 ## Controls

@@ -33,14 +33,14 @@ class DesktopTests(unittest.TestCase):
                 c.reset_layout()
                 a, b, h = c.panels
                 self.assertEqual(len(desktop.group(a, c.panels)), 3)
-                for size in (1, 2, 3, 4):
+                for size in (1, 1.5, 2, 2.5, 3, 3.5, 4):
                     desktop.reflow([a], size)
-                    self.assertEqual(a.width(), 275 * size)
+                    self.assertEqual(a.width(), int(275 * size + 0.5))
                     with patch.object(c, "jump") as jump:
                         QTest.mouseClick(
                             a,
                             Qt.MouseButton.LeftButton,
-                            pos=QPoint(170 * size, 62 * size),
+                            pos=QPoint(round(170 * size), round(62 * size)),
                         )
                         jump.assert_called_once_with(10)
                 c.reset_layout()
@@ -54,11 +54,15 @@ class DesktopTests(unittest.TestCase):
                 h.hide()
                 c.pin()
                 self.assertFalse(h.isVisible())
+                desktop.reflow(c.panels, 2.5)
+                self.assertEqual(a.width(), 688)
+                self.assertEqual(b.y(), a.y() + 35)
                 c.save_layout()
                 restored = Controller(True)
                 main, display, sources = restored.panels
                 self.assertTrue(main.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
-                self.assertEqual(main.height(), 14)
+                self.assertEqual(main.height(), 35)
+                self.assertEqual(display.width(), 688)
                 self.assertEqual(display.pos(), b.pos())
                 self.assertFalse(sources.isVisible())
                 for controller in (c, restored):

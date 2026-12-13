@@ -84,7 +84,7 @@ def reflow(windows, scale):
                 placed.add(v)
                 queue.append(v)
     for w in windows:
-        title = QRect(w.x(), w.y(), w.width(), 14 * scale)
+        title = QRect(w.x(), w.y(), w.width(), round(14 * scale))
         if not any(
             s.availableGeometry().intersected(title).width() >= 60
             for s in QApplication.screens()
@@ -92,5 +92,8 @@ def reflow(windows, scale):
             area = root.screen().availableGeometry()
             w.move(
                 area.left(),
-                area.bottom() - 14 * scale + 1 - windows.index(w) * 14 * scale,
+                area.bottom()
+                - round(14 * scale)
+                + 1
+                - windows.index(w) * round(14 * scale),
             )

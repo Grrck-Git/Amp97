@@ -59,6 +59,7 @@ green = "#8fff70"
 ink = "#080f12"
 silver = "#d7dbea"
 gold = "#ffc155"
+SCALES = (1, 1.5, 2, 2.5, 3, 3.5, 4)
 actions = ["previous", "play", "pause", "stop", "next"]
 
 
@@ -76,7 +77,9 @@ class Panel(QWidget):
 
     def resize_panel(self, scale):
         self.zoom = scale
-        self.setFixedSize(275 * scale, (14 if self.shaded else 116) * scale)
+        self.setFixedSize(
+            math.ceil(275 * scale), round((14 if self.shaded else 116) * scale)
+        )
 
     def shade(self):
         self.shaded = not self.shaded
@@ -263,7 +266,7 @@ class Panel(QWidget):
                 action.setChecked(checked)
                 action.triggered.connect(fn)
             sizes = menu.addMenu("Scale")
-            for size in range(1, 5):
+            for size in SCALES:
                 action = sizes.addAction(f"{size}×")
                 action.setCheckable(True)
                 action.setChecked(size == self.zoom)
@@ -413,7 +416,8 @@ class Controller:
         self.panels = [Panel(self, k) for k in ["REMOTE", "DISPLAY", "SOURCES"]]
         for i, w in enumerate(self.panels):
             w.shaded = self.settings.value(w.k + "Shade", False, type=bool)
-            w.resize_panel(max(1, min(4, self.settings.value("zoom", 2, type=int))))
+            zoom = self.settings.value("zoom", 2, type=float)
+            w.resize_panel(zoom if zoom in SCALES else 2)
             w.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.pinned)
             w.move(80, 40 + i * w.height())
             saved = self.settings.value(w.k + "Position")
