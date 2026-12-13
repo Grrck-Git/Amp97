@@ -1,3 +1,5 @@
+import integration
+from PySide6.QtCore import QEvent
 import visual
 import desktop
 import classic
@@ -146,7 +148,9 @@ class Panel(QWidget):
         box(91, 3, 93, 11, "#242740")
         label(102, 12, "AMP97 " + self.k)
         label(5, 12, "≡", gold, 10)
-        label(259, 12, "×", gold, 11)
+        if self.k == "REMOTE":
+            label(243, 10, "_", gold, 10)
+        label(263, 12, "×", gold, 11)
         if self.k == "REMOTE":
             sprite("titlebar", 0, 0, 275, 14, 27, 0)
         name, title, playing, pos, length = c.current
@@ -239,6 +243,8 @@ class Panel(QWidget):
         c = self.c
         if e.button() == Qt.MouseButton.RightButton or (x < 16 and y < 15):
             menu = QMenu(self)
+            if c.services:
+                c.services.populate(menu)
             modes = menu.addMenu("Visualization")
             for mode in visual.MODES:
                 action = modes.addAction(mode)
@@ -275,6 +281,7 @@ class Panel(QWidget):
             ]:
                 menu.addAction(s, fn)
             menu.exec(e.globalPosition().toPoint())
+            menu.deleteLater()
         elif y < 15:
             if x >= 262:
                 self.close()
@@ -361,6 +368,19 @@ class Panel(QWidget):
             ),
         )
 
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if (
+            e.type() == QEvent.Type.WindowStateChange
+            and self.k == "REMOTE"
+            and self.isMinimized()
+        ):
+            service = self.c.services
+            if service and service.tray and service.auto:
+                QTimer.singleShot(
+                    0, lambda: service.hide() if self.isMinimized() else None
+                )
+
     def closeEvent(self, e):
         if self.k == "REMOTE":
             self.c.quit()
@@ -377,6 +397,7 @@ class Panel(QWidget):
 
 class Controller:
     def __init__(self, demo):
+        self.services = None
         self.settings = QSettings("Amp97", "Demo" if demo else "Remote")
         self.images = {}
         self.frame = 0
@@ -412,8 +433,14 @@ class Controller:
         self.timer = QTimer()
         self.timer.timeout.connect(self.tick)
         self.timer.start(80)
-        if self.settings.value("visualOff", False, type=bool):
-            self.set_mode("Off")
+        default = (
+            "Off" if self.settings.value("visualOff", False, type=bool) else "Simulated"
+        )
+        mode = self.settings.value("visualMode", default)
+        if mode in visual.MODES and (
+            not mode.startswith("Live") or sys.platform == "win32"
+        ):
+            self.set_mode(mode)
 
     def show_notice(self, message):
         self.notice = message
@@ -472,7 +499,7 @@ class Controller:
         self.mode = mode
         if mode != "Off":
             self.last_mode = mode
-        self.settings.setValue("visualOff", mode == "Off")
+        self.settings.setValue("visualMode", mode)
         self.timer.setInterval(40 if self.capture else 80)
 
     def tick(self):
@@ -549,7 +576,10 @@ class Controller:
             self.settings.setValue(w.k + "Shade", w.shaded)
             self.settings.setValue(w.k + "Position", w.pos())
             self.settings.setValue(w.k, w.saveGeometry())
-            self.settings.setValue(w.k + "Open", w.isVisible())
+            self.settings.setValue(
+                w.k + "Open",
+                w.isVisible() or bool(self.services and w in self.services.hidden),
+            )
         self.settings.sync()
 
     def quit(self):
@@ -560,7 +590,9 @@ class Controller:
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     controller = Controller("--demo" in sys.argv)
+    controller.services = integration.Integration(controller)
     app.exec()
+    controller.services.shutdown()
     if controller.capture:
         controller.capture.stop.set()
         controller.capture.join(2)

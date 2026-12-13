@@ -3,7 +3,7 @@
 A desktop remote for existing players. Optional Windows output visualization. Amp97 never plays audio.
 ## Windows x64 quick start
 
-Extract the entire portable ZIP to a writable folder and double-click Amp97.cmd. Keep the runtime folder beside it. The console stays open for diagnostics. Start playback in your music app. Run Amp97.cmd --demo from a terminal to test without a player. Delete the extracted folder to remove the portable files. Qt preferences remain in your Windows user profile.
+Extract the entire portable ZIP to a writable folder and double-click Amp97.cmd. Keep the runtime folder beside it. The setup console closes when the graphical app starts. Use Amp97.cmd --debug for diagnostics. Start playback in your music app. Run Amp97.cmd --demo from a terminal to test without a player. Delete the extracted folder to remove the portable files. Qt preferences remain in your Windows user profile.
 
 The GitHub source archive excludes the portable runtime. Extract all files first. Amp97.cmd can use installed 64-bit Python 3.12, 3.11 or 3.10 via py and downloads dependencies with pip.
 
@@ -32,9 +32,17 @@ Append `--demo` for a simulated two-track session on any platform. Run the same 
 
 ## Visualization
 
-Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use Windows WASAPI loopback on the default output device, including audio from other apps. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Live mode must be enabled again after restart.
+Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use Windows WASAPI loopback on the default output device, including audio from other apps. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Amp97 remembers the selected mode. Selecting a live mode also enables output capture on subsequent launches, including Windows sign-in. Hiding in the tray keeps capture running. Choose Off to stop it.
 
 If capture fails, Amp97 switches to simulation. Silence or protected playback may give a flat display. After changing output devices, switch Off and reselect live mode. Use the source launcher to install dependencies. Older portable runtimes lack the new libraries.
+
+## Windows desktop integration
+
+Run Amp97.cmd first. Right-click a panel to choose Hide in tray or toggle Minimize to tray (on by default when a tray exists). Click the tray icon to hide or restore the open panels. Right-click it for playback, visualization off or Quit. Closing the main panel still quits.
+
+Global shortcuts are optional and off by default. Hold Ctrl+Alt with J for previous, K for play/pause, L for next or A to show/hide. If another app owns a shortcut, the set stays off.
+
+Start at Windows sign-in is optional and off by default. It registers pythonw.exe and this copy of amp97.py in the current user's Windows Run key. Turn it off before moving or deleting this folder and enable it again from the new location. The shortcut and startup settings are unavailable in demo mode.
 
 ## Desktop controls
 

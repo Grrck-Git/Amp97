@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.5.0 — Desktop integration
+
+Added a tray icon with playback controls, minimize to tray, optional Windows sign-in launch and optional global shortcuts. The Windows launcher closes its setup console for normal playback. Use Amp97.cmd --debug for diagnostics. Visualization mode now persists, including live output capture. Tray hiding leaves capture active until turned off. Windows registry, tray and shortcut tests used mocks. Native Windows checks are pending.
+
 ## 0.4.1 — Windows launcher repair
 
 The launcher now checks pip before installing dependencies and uses Python’s bundled ensurepip to restore missing pip inside the project virtual environment.

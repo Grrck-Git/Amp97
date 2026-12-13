@@ -26,6 +26,14 @@ echo Restoring pip inside Amp97's virtual environment...
 echo Setting up Amp97 dependencies...
 "%PY%" -m pip install -r requirements.txt || goto failed
 :launch
+if /i "%~1"=="--debug" goto console
+for %%I in ("%PY%") do set "GUI=%%~dpIpythonw.exe"
+if not exist "%GUI%" goto console
+start "" "%GUI%" "%CD%\amp97.py" %*
+if errorlevel 1 goto failed
+popd
+exit /b 0
+:console
 "%PY%" amp97.py %*
 if errorlevel 1 goto failed
 popd

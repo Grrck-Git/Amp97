@@ -53,6 +53,7 @@ def seek(pos, duration, target):
         result = subprocess.run(
             [str(shell), "-NoProfile", "-NonInteractive", "-Command", params + _SCRIPT],
             capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             text=True,
             errors="replace",
             timeout=6,
