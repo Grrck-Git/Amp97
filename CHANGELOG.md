@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.4.1 — Windows launcher repair
+
+The launcher now checks pip before installing dependencies and uses Python’s bundled ensurepip to restore missing pip inside the project virtual environment.
+
 ## 0.4.0 — Windows output visualization
 
 Added optional WASAPI spectrum and oscilloscope views, classic skin colors, simulated fallback and Off. Tested synthetic stereo tones, silence, input rejection and fallback offscreen. Live Windows output testing remains pending.
