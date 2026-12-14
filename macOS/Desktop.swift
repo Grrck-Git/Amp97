@@ -164,7 +164,7 @@ final class Panel: NSView {
     default:
       box(6, 18, 263, 92, 1)
       if day { box(7, 19, 261, 90, 0) }
-      for (i, name) in ["Automatic", "Music", "Spotify"].enumerated() {
+      for (i, name) in app.sourceNames.enumerated() {
         let selected = i == 0 ? app.lock == nil : app.lock?.rawValue == name
         let y = 23 + CGFloat(i) * 16
         if selected {
@@ -235,11 +235,10 @@ final class Panel: NSView {
       } else {
         app.beginDrag(index, solo: event.modifierFlags.contains(.shift))
       }
-    } else if index == 2 && y >= 20 && y < 68 {
+    } else if index == 2 && y >= 20 && y < 84 {
       let row = Int((y - 20) / (app.imported?.hasPlaylist == true ? 9 : 16))
-      guard row <= Player.allCases.count else { return }
-      app.lock = row == 0 ? nil : Player.allCases[row - 1]
-      app.refresh()
+      guard row <= app.sources.count else { return }
+      app.selectSource(row == 0 ? nil : app.sources[row - 1])
     } else if index == 0 {
       if (54..<70).contains(y) {
         if x >= 219 && x < 265 {
@@ -295,6 +294,48 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
   let options = NSMenu()
   var skin = Skin(rawValue: UserDefaults.standard.string(forKey: "skin") ?? "") ?? .classic
+  private var safariEnabled = UserDefaults.standard.bool(forKey: "safariEnabled")
+  private var sourceRevision = 0
+  var sources: [Player] { Player.sources(safariEnabled: safariEnabled) }
+  var sourceNames: [String] { ["Automatic"] + sources.map { $0.rawValue } }
+  private func toggleSafari() {
+    if !safariEnabled {
+      let alert = NSAlert()
+      alert.messageText = "Control YouTube in Safari?"
+      alert.informativeText = """
+        Amp97 checks the selected tab URL in Safari’s front window and controls standard YouTube watch pages.
+
+        In Safari Settings → Advanced, show features for web developers. Enable Allow JavaScript from Apple Events in Developer settings or the Develop menu. This setting is browser-wide. Other apps with Safari Automation access can run scripts on other sites.
+
+        Allow Amp97 to control Safari when macOS asks. Review access in Privacy & Security → Automation.
+        """
+      alert.addButton(withTitle: "Cancel")
+      alert.addButton(withTitle: "Enable")
+      guard alert.runModal() == .alertSecondButtonReturn else { return }
+    }
+    safariEnabled.toggle()
+    sourceRevision += 1
+    UserDefaults.standard.set(safariEnabled, forKey: "safariEnabled")
+    options.item(withTitle: "YouTube in Safari")?.state = safariEnabled ? .on : .off
+    if !safariEnabled {
+      if lock == .safari { lock = nil }
+      tracks.removeAll { $0.player == .safari }
+      pending.removeAll { $0.0 == .safari }
+      message = "Start Music or Spotify"
+    }
+    refresh()
+    poll()
+  }
+
+  func selectSource(_ source: Player?) {
+    lock = source
+    sourceRevision += 1
+    pending.removeAll()
+    message = "Checking source"
+    refresh()
+    poll()
+  }
+
   var lock = UserDefaults.standard.string(forKey: "source").flatMap { Player(rawValue: $0) } {
     didSet { UserDefaults.standard.set(lock?.rawValue, forKey: "source") }
   }
@@ -308,7 +349,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   private let queue = DispatchQueue(label: "co.garrick.amp97.players")
   private var busy = false
   private var nextPoll = Date.distantPast
-  private var pending: [(Player, Command)] = []
+  private var pending: [(Player, Command, String?)] = []
 
   private let audio = SystemAudio()
   private(set) var meterMode =
@@ -506,7 +547,8 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     root.submenu = options
     NSApp.mainMenu = bar
     for name in Skin.allCases.map({ $0.rawValue }) + [
-      "Display", "Sources", "Menu bar mode", "Always on top", "Reset layout", "Quit",
+      "Display", "Sources", "YouTube in Safari", "Menu bar mode", "Always on top", "Reset layout",
+      "Quit",
     ] {
       let item = options.addItem(
         withTitle: name, action: #selector(choose(_:)), keyEquivalent: name == "Quit" ? "q" : "")
@@ -525,6 +567,8 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       withTitle: "Open classic skin…", action: #selector(choose(_:)), keyEquivalent: "o", at: 0)
     open.target = self
     configureAudio()
+    if !safariEnabled && lock == .safari { lock = nil }
+    options.item(withTitle: "YouTube in Safari")?.state = safariEnabled ? .on : .off
     for (i, name) in ["REMOTE", "DISPLAY", "SOURCES"].enumerated() {
       let w = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 275, height: 116), styleMask: .borderless,
@@ -561,7 +605,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     if meterMode.live { syncAudio() }
     if Date() >= nextPoll { poll() }
     if (meterMode == .simulated && current?.playing == true)
-      || (current?.title.count ?? 0) > 30
+      || (current?.title.count ?? message.count) > 30
     {
       phase += 0.42
       refresh()
@@ -703,6 +747,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     case "Always on top":
       pinned.toggle()
       apply(frames)
+    case "YouTube in Safari": toggleSafari()
     case "Quit": NSApp.terminate(nil)
     case "Open classic skin…": openSkin()
     case "Display": toggle(1)
@@ -752,8 +797,8 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   }
 
   func send(_ command: Command) {
-    guard let player = current?.player else { return }
-    pending.append((player, command))
+    guard let track = current else { return }
+    pending.append((track.player, command, track.videoID))
     poll()
   }
 
@@ -761,25 +806,44 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     guard !busy else { return }
     busy = true
     let request = pending.isEmpty ? nil : pending.removeFirst()
-    let running = Player.allCases.filter {
+    let revision = sourceRevision
+    let selected = lock.map { [$0] } ?? sources
+    let running = selected.filter {
       !NSRunningApplication.runningApplications(withBundleIdentifier: $0.bundleID).isEmpty
     }
     queue.async {
       var rows: [Track] = []
       var failure = false
+      var safariFailed = false
       for player in running {
         do {
           let command = request?.0 == player ? request?.1 : nil
-          if let track = try player.read(command) { rows.append(track) }
-        } catch { failure = true }
+          if let track = try player.read(command, videoID: request?.2) { rows.append(track) }
+        } catch {
+          if player == .safari { safariFailed = true } else { failure = true }
+        }
       }
       let result = rows
+      let playerFailed = failure
       let hint = failure ? "Check Automation access" : "Start Music or Spotify"
+      let safariHint =
+        safariFailed
+        ? "Check Safari Automation and JavaScript from Apple Events" : "Select a YouTube watch tab"
       DispatchQueue.main.async {
-        self.tracks = result
-        self.message = hint
-        self.nextPoll = Date().addingTimeInterval(self.current?.playing == true ? 0.8 : 2)
         self.busy = false
+        guard revision == self.sourceRevision else {
+          self.poll()
+          return
+        }
+        self.tracks = result
+        if self.lock == .safari
+          || (self.lock == nil && self.safariEnabled && result.isEmpty && !playerFailed)
+        {
+          self.message = safariHint
+        } else {
+          self.message = self.lock != nil && !playerFailed ? "Locked source offline" : hint
+        }
+        self.nextPoll = Date().addingTimeInterval(self.current?.playing == true ? 0.8 : 2)
         self.refresh()
         if !self.pending.isEmpty { self.poll() }
       }

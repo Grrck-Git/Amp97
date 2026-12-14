@@ -1,4 +1,4 @@
-# Amp97 for macOS · Swift preview 4
+# Amp97 for macOS · Swift preview 5
 
 The `swift-native` branch develops a Swift and AppKit client alongside the working Python and Qt implementation. The comparison baseline is [v0.7.2](https://github.com/Grrck-Git/Amp97/tree/46986b1). Keep the Python client available until compatibility and resource use have been compared on the same Mac.
 
@@ -7,6 +7,17 @@ The `swift-native` branch develops a Swift and AppKit client alongside the worki
 1. On macOS 13 or later with full Xcode installed, open **macOS/Amp97.xcodeproj**. Select **Amp97 → My Mac** and press **⌘R**. The target uses local signing and its own preferences domain, `co.garrick.amp97.native`.
 2. Start a song in Music or the Spotify desktop app. Approve Automation access for the players you want to control. Check System Settings → Privacy & Security → Automation if necessary.
 3. Use PL to select a player. Try pause, play, ±10 seconds, the seek strip and track changes. Spotify uses pause for stop. Use EQ and PL to toggle panels. Drag a title bar to move connected windows. Right-click for skins, layout reset or quit.
+
+## YouTube in Safari
+
+This optional source is off by default. You can use the live meters without enabling it.
+
+1. In Safari → Settings → Advanced, show features for web developers. Look for **Allow JavaScript from Apple Events** in Developer settings or the Develop menu. This permission is browser-wide. Other apps with Safari Automation permission can run scripts on other sites. Only enable it if you accept that access.
+2. Start a standard YouTube watch video in the selected tab of Safari’s front window. Safari can be in the background.
+3. Right-click an Amp97 panel → **YouTube in Safari** → **Enable**. Select **PL → YouTube · Safari**. Allow Automation when prompted. Check System Settings → Privacy & Security → Automation if you previously denied access. The Swift preview has a separate identity from the Python app.
+4. Check the title and elapsed time, play/pause and ±10 seconds. Next and previous depend on YouTube displaying those buttons. Stop pauses and requests a rewind. Live streams may lack a duration. Safari can block playback. Shorts, embeds and YouTube Music are unsupported.
+
+The lock follows Safari’s selected watch tab. A queued command for an old video ID is skipped if the selected video has changed. Automatic mode polls enabled running players. Locking a source limits polling to that player. When included, Safari checks the front tab URL before running the YouTube script. Disable **YouTube in Safari** to remove the source and clear its lock. Turn off the Safari developer setting too if you no longer need it.
 
 ## Classic Winamp skins
 
@@ -41,6 +52,8 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 
 ## Migration log
 
+- **Preview 5** — Added optional Safari playback, video metadata and source locking to both desktop and menu bar interfaces. Swift parser tests and a simulated JavaScript player passed on Linux. The Xcode build, Safari permissions and playback on a Mac still need verification.
+
 - **Preview 4 build fix** — Moved app startup and the desktop controller onto the main actor in Desktop.swift. The display timer runs on the main run loop. Audio analysis remains on a serial worker queue. The corrected Preview 4 built successfully in Xcode on a MacBook.
 
 - **Preview 4** — Added optional ScreenCaptureKit system audio, an Accelerate FFT, spectrum and waveform rendering, classic skin colors and capture suspension. On Linux the Swift tests use a reference Fourier transform for silence and tone checks. Run `bash macOS/check.sh` on a Mac to exercise Accelerate and build the Xcode target. Native testing of capture, permissions and energy use is pending.
@@ -52,5 +65,5 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 - **Preview 2** — Added docking, compact controls, half-step scaling, saved layouts and pinning. Updated Orbital title bars, meters, controls and source highlights. Swift geometry and player checks passed on Linux. Dragging, Retina rendering and preference restoration still need testing on Mac.
 - **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. MacBook testing confirmed that the preview built and ran in Xcode and controlled Apple Music. Spotify and multi-player testing remain pending.
 - **Native checks** — Run `bash macOS/check.sh` from the repository root. It checks geometry, the parser and command mapping, then builds the app. Verify both players individually and together. Check the Automation denial path, smaller displays and Retina scaling.
-- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, live meter verification, optional Safari controls, menu bar and login preferences.
+- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, live meter verification, Safari playback verification, menu bar and login preferences.
 - **Release gate** — Compare CPU including helpers, memory, energy use, launch time and app size with the Python build. Record results and signing status before recommending migration.

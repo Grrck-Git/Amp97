@@ -151,7 +151,7 @@ final class ClassicSkin {
       }
       sprite("pledit", 0, 78, 125, 38, 0, 72)
       sprite("pledit", 125, 78, 150, 38, 126, 72)
-      for (i, name) in ["Automatic", "Music", "Spotify"].enumerated() {
+      for (i, name) in app.sourceNames.enumerated() {
         let selected = i == 0 ? app.lock == nil : app.lock?.rawValue == name
         let active = track?.player.rawValue == name
         let y = 20 + i * 9

@@ -88,3 +88,19 @@ for mode in MeterMode.allCases {
   precondition(mode.shouldCapture(visible: true, remote: true, display: false) == mode.live)
 }
 print("Audio analysis and capture visibility checks passed")
+
+precondition(Player.sources(safariEnabled: false) == [.music, .spotify])
+precondition(Player.sources(safariEnabled: true).last == .safari)
+let youtube = try Track.youtube(
+  Data(#"{"id":"sample","title":"Music 🎵","playing":true,"position":23.4,"duration":201.9}"#.utf8))
+precondition(youtube?.player == .safari && youtube?.videoID == "sample")
+precondition(youtube?.position == 23 && youtube?.duration == 201 && youtube?.playing == true)
+let liveVideo = try Track.youtube(
+  Data(#"{"id":"stream","title":"Radio","playing":false,"position":90,"duration":null}"#.utf8))
+precondition(liveVideo?.duration == 0 && liveVideo?.playing == false)
+let emptyTab = try Track.youtube(Data("\n".utf8))
+precondition(emptyTab == nil)
+precondition((try? Track.youtube(Data("invalid".utf8))) == nil)
+let js = try YouTube.script(.seek(-5), expected: "sample")
+precondition(js.hasSuffix(#"(...["seek",0,"sample"])"#))
+print("Safari source and metadata checks passed")
