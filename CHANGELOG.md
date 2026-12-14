@@ -2,6 +2,8 @@
 
 ## 0.7.2 — Lower Mac polling overhead
 
+MacBook testing confirmed that the updated app worked. CPU use and battery life were not measured in this test.
+
 The Mac worker waits on the command queue between polls. Commands for a known source query that player directly. Visible playback retains the 0.8-second interval. Paused or empty sessions wait 2 seconds, hidden sessions 6 seconds. Restoring the panels requests fresh data. App discovery is cached during playback.
 
 Simulated 60-second runs with zero helper execution time counted process launches, including ps and osascript. With Music, Spotify and enabled Safari running, launches fell from 300 to 244 playing, 300 to 120 paused and 76 to 40 hidden. With no apps open, launches fell from 75 to 30. These counts exclude user commands and do not measure Mac CPU, memory or battery usage.
