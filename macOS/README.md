@@ -14,6 +14,15 @@ Open **Amp97 → Preferences…** with **⌘,** or right-click the waveform in m
 
 While Preferences is open, the monitor samples every two seconds. CPU uses one logical core as 100%. Helper CPU counts completed child processes, including AppleScript calls, so it can arrive in bursts. Resident memory covers the Amp97 process alone. Hide Amp97 with **⌘H** or close the menu bar popover to suspend display updates, media polling and live capture. Use Activity Monitor to check hidden usage. Compare idle and playing with the same source and meter mode.
 
+### Preview 7 MacBook playback readings
+
+| Visualization | Amp97 CPU | Helper CPU | Combined CPU | Resident memory |
+| --- | ---: | ---: | ---: | ---: |
+| Live Spectrum | 7.8% | 3.7% | 11.5% | 117.1 MiB |
+| Off | 2.5% | 3.7% | 6.2% | 118.5 MiB |
+
+With playback continuing, switching off visualization reduced observed CPU by 5.3 percentage points. Helper CPU stayed level. These readings alone cannot distinguish audio capture, analysis and drawing costs or establish a memory trend.
+
 ## Export a standalone app
 
 Preview 6 built successfully in Xcode on a MacBook. If Terminal points to standalone Command Line Tools, the exporter now tries `/Applications/Xcode.app` for this build only. For a custom installation, select Xcode under **Xcode → Settings → Locations → Command Line Tools**.
