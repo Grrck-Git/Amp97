@@ -42,7 +42,7 @@ Both are original built-in Amp97 skins. They cover all three windows and their c
 | Platform | How Amp97 connects |
 | --- | --- |
 | Windows 10 and 11 | Windows media sessions expose controls for compatible apps such as Apple Music, Spotify and browsers playing YouTube. Multiple tabs can appear under the same browser name. |
-| macOS · experimental | Amp97 uses AppleScript to talk to running Music and Spotify apps. Allow Automation access if prompted. Live meters require macOS 13+ and the optional audio build. Browser control is Windows-only. |
+| macOS · experimental | Amp97 uses AppleScript to talk to running Music and Spotify apps. Allow Automation access if prompted. Live meters require macOS 13+ and the optional audio build. Optional [YouTube in Safari](#youtube-in-safari) support is experimental. |
 
 Players decide which commands and track details they expose. Apple Music on Windows can disable standard seeking. In that case Amp97 tries to move the playback slider through Windows UI Automation. Keep the full Apple Music window open for this feature.
 
@@ -73,7 +73,18 @@ The menu bar icon offers playback, show/hide, resource usage and **Launch at log
 3. Play a track in **Music** or the **Spotify desktop app**. Double-click **Amp97.command**. Terminal opens to set up a local Python environment on first launch. Leave it open while using Amp97.
 4. Allow Automation for the players you want to control. To revisit permissions, open **System Settings → Privacy & Security → Automation** and check the requesting app (often Terminal). Use **PL** to lock a player if both are running.
 
-If Finder blocks the downloaded launcher, review the script first. From Terminal in the extracted folder, run `bash Amp97.command`. For a test without player access, run `bash Amp97.command --demo`. Spotify’s stop button pauses playback. Browser sessions and global shortcuts are currently Windows-only.
+If Finder blocks the downloaded launcher, review the script first. From Terminal in the extracted folder, run `bash Amp97.command`. For a test without player access, run `bash Amp97.command --demo`. Spotify’s stop button pauses playback. Other browser sessions and global shortcuts are currently Windows-only.
+
+### YouTube in Safari
+
+This experimental Mac source is off by default. It checks the selected tab URL in Safari’s front window and runs a fixed script only on standard YouTube watch pages. Safari’s **Allow JavaScript from Apple Events** permission applies browser-wide. Other apps with Safari Automation access could also run JavaScript on pages. Leave it disabled if you only want the system audio meters.
+
+1. In Safari → Settings → Advanced, enable **Show features for web developers**. Look for **Allow JavaScript from Apple Events** in the Developer settings or Develop menu, depending on Safari version.
+2. Start a video on `www.youtube.com/watch` and keep that tab selected in Safari’s front window. Safari itself can be in the background.
+3. Right-click an Amp97 panel, enable **YouTube in Safari** and allow Automation for Safari. If other players are open, click **PL** and select **YouTube · Safari**.
+4. Try play, pause, ±10 seconds and the slider. YouTube controls autoplay and seeking. Previous and next depend on available player buttons. Stop pauses and requests the beginning. Shorts, embedded videos and YouTube Music are outside this integration.
+
+Switching to an unrelated tab removes the source. Choose **Automatic** in PL to release a source lock. To disconnect, uncheck **YouTube in Safari** and disable JavaScript from Apple Events in Safari if no longer needed.
 
 ### Manual setup on Windows or macOS
 

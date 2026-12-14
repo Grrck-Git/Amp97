@@ -12,11 +12,11 @@ app = BUNDLE(
     name="Amp97.app",
     icon="build/Amp97.icns",
     bundle_identifier="co.garrick.amp97",
-    version="0.7.0",
+    version="0.7.1",
     info_plist={
         "NSAudioCaptureUsageDescription": "Amp97 analyzes system sound for live meters.",
         "NSHighResolutionCapable": True,
         "NSAppleEventsUsageDescription":
-            "Amp97 reads track information and controls playback in Music and Spotify.",
+            "Amp97 reads track information and controls playback in Music, Spotify and optionally Safari.",
     },
 )

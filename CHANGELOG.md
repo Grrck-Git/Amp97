@@ -1,5 +1,9 @@
 # Amp97 development notes
 
+## 0.7.1 — Experimental YouTube controls for Safari
+
+Enable **YouTube in Safari** from a Mac panel menu to read the selected YouTube watch tab and control playback. Requires Safari Automation and browser-wide JavaScript from Apple Events permission. Off by default. The live system audio meters work independently. Tested with simulated browser responses and a JavaScript player fixture. Native Safari verification is pending.
+
 ## 0.7.0 — Experimental Mac live meters
 
 The 0.6.2 app builder worked on a MacBook. This update adds optional ScreenCaptureKit system audio for Live spectrum and Live oscilloscope on macOS 13+. Rebuild with current Apple Command Line Tools. Simulation remains the default. The menu bar includes a shortcut to capture permissions. The app stops capture when both meters are hidden or collapsed.

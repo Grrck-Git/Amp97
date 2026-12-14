@@ -227,9 +227,27 @@ class Integration:
 
             menu.aboutToShow.connect(refresh)
 
+    def set_safari(self, enabled):
+        self.c.worker.safari_enabled = enabled
+        self.c.settings.setValue("safariYouTube", enabled)
+        if not enabled:
+            import safari
+
+            if self.c.lock == safari.SOURCE:
+                self.c.lock = ""
+            self.c.rows = [row for row in self.c.rows if row[0] != safari.SOURCE]
+            self.c.select()
+
     def populate(self, menu):
         if sys.platform == "darwin":
             self.mac_options(menu)
+            if not self.c.worker.demo:
+                option(
+                    menu,
+                    "YouTube in Safari",
+                    self.c.worker.safari_enabled,
+                    self.set_safari,
+                )
         if self.tray:
             menu.addAction("Hide in tray", self.hide)
             option(menu, "Minimize to tray", self.auto, self.set_auto)

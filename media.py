@@ -1,6 +1,7 @@
 """One worker owns all OS media objects."""
 
 import asyncio
+import safari
 import os
 import sys
 import time
@@ -75,6 +76,8 @@ class Worker(QThread):
     def __init__(self, demo=False):
         super().__init__()
         self.demo = demo
+        self.safari_enabled = False
+        self.video_id = None
         self.commands = SimpleQueue()
         self.manager = None
         self.hidden = False
@@ -228,6 +231,18 @@ class Worker(QThread):
                 errors.append(f"{app} timed out")
             except (RuntimeError, ValueError) as exc:
                 errors.append(f"{app}: {exc}")
+        if self.safari_enabled and "Safari" in running:
+            try:
+                self.video_id, row = safari.poll(
+                    action if source == safari.SOURCE else "", value, self.video_id
+                )
+                if row and self.safari_enabled:
+                    rows.append(row)
+            except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                self.video_id = None
+                errors.append("Safari timed out" if isinstance(exc, subprocess.TimeoutExpired) else str(exc))
+        else:
+            self.video_id = None
         message = " / ".join(errors)
         if message and not rows:
             raise RuntimeError(message)

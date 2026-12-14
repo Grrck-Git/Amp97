@@ -514,6 +514,8 @@ class Controller:
             self.load(path)
         self.worker = Worker(demo)
         self.worker.minimal = minimal
+        if sys.platform == "darwin" and not (minimal or demo):
+            self.worker.safari_enabled = self.settings.value("safariYouTube", False, type=bool)
         self.worker.notice.connect(self.show_notice)
         self.worker.changed.connect(self.receive)
         self.worker.start()
