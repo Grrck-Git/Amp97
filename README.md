@@ -1,5 +1,6 @@
 # Amp97
 
+> **Swift development branch** · [Open the native macOS preview and migration notes](macOS/README.md). The instructions below cover the Python version. [Stable branch](https://github.com/Grrck-Git/Amp97/tree/main)
 **A 1997-style desktop remote for Windows and macOS.** Control music already playing in Apple Music, Spotify or a supported browser. Bring your own classic Winamp skins.
 
 ![Amp97 remote showing the demo track, elapsed time, spectrum and transport controls](docs/screenshots/remote.png)
