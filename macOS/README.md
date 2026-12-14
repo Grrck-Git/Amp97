@@ -41,6 +41,8 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 
 ## Migration log
 
+- **Preview 4 build fix** — Moved app startup and the desktop controller onto the main actor in Desktop.swift. The display timer runs on the main run loop. Audio analysis remains on a serial worker queue. Xcode rebuild pending.
+
 - **Preview 4** — Added optional ScreenCaptureKit system audio, an Accelerate FFT, spectrum and waveform rendering, classic skin colors and capture suspension. On Linux the Swift tests use a reference Fourier transform for silence and tone checks. Run `bash macOS/check.sh` on a Mac to exercise Accelerate and build the Xcode target. Native testing of capture, permissions and energy use is pending.
 
 - **Preview 3** — Added an optional menu bar popover using the same skinned panels. Popover geometry passed Swift tests. MacBook testing confirmed that Preview 3 built and ran in Xcode. Detailed menu bar checks remain open. Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.

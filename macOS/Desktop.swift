@@ -263,6 +263,7 @@ final class Panel: NSView {
   }
 }
 
+@MainActor
 final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   var windows: [NSWindow] = []
   var imported: ClassicSkin?
@@ -344,7 +345,10 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
   func applicationDidHide(_ notification: Notification) { audio.request(false) }
   func applicationDidUnhide(_ notification: Notification) { syncAudio() }
-  func applicationWillTerminate(_ notification: Notification) { audio.request(false) }
+  func applicationWillTerminate(_ notification: Notification) {
+    displayTimer?.invalidate()
+    audio.request(false)
+  }
 
   private func configureAudio() {
     let menu = NSMenu(title: "Visualization")
@@ -544,20 +548,23 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       NSApp.activate(ignoringOtherApps: true)
     }
     if !menuBarMode { poll() }
-    displayTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
-      guard let app = self else { return }
-      if app.menuBarMode && !app.dropdown.isShown {
-        app.displayTimer?.fireDate = .distantFuture
-        return
-      }
-      if app.meterMode.live { app.syncAudio() }
-      if Date() >= app.nextPoll { app.poll() }
-      if (app.meterMode == .simulated && app.current?.playing == true)
-        || (app.current?.title.count ?? 0) > 30
-      {
-        app.phase += 0.42
-        app.refresh()
-      }
+    displayTimer = Timer.scheduledTimer(
+      timeInterval: 0.12, target: self,
+      selector: #selector(displayTick(_:)), userInfo: nil, repeats: true)
+  }
+
+  @objc private func displayTick(_ timer: Timer) {
+    if menuBarMode && !dropdown.isShown {
+      timer.fireDate = .distantFuture
+      return
+    }
+    if meterMode.live { syncAudio() }
+    if Date() >= nextPoll { poll() }
+    if (meterMode == .simulated && current?.playing == true)
+      || (current?.title.count ?? 0) > 30
+    {
+      phase += 0.42
+      refresh()
     }
   }
 
@@ -780,8 +787,14 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   }
 }
 
-let app = NSApplication.shared
-let desktop = Desktop()
-app.setActivationPolicy(.regular)
-app.delegate = desktop
-app.run()
+@main
+enum Amp97App {
+  @MainActor
+  static func main() {
+    let app = NSApplication.shared
+    let desktop = Desktop()
+    app.setActivationPolicy(.regular)
+    app.delegate = desktop
+    withExtendedLifetime(desktop) { app.run() }
+  }
+}

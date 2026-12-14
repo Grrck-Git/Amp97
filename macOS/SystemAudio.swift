@@ -48,8 +48,8 @@ final class SystemAudio {
   private var generation = 0
   private var lastSample: TimeInterval = 0
   private(set) var frame = MeterFrame.silent
-  var onFrame: (() -> Void)?
-  var onFailure: ((String) -> Void)?
+  var onFrame: (@MainActor () -> Void)?
+  var onFailure: (@MainActor (String) -> Void)?
 
   func request(_ active: Bool) {
     if active != wanted {
