@@ -4,7 +4,7 @@
 
 The 0.6.2 app builder worked on a MacBook. This update adds optional ScreenCaptureKit system audio for Live spectrum and Live oscilloscope on macOS 13+. Rebuild with current Apple Command Line Tools. Simulation remains the default. The menu bar includes a shortcut to capture permissions. The app stops capture when both meters are hidden or collapsed.
 
-The build checks audio library loading and analysis without requesting permission. Linux tests cover synthetic audio, permission failure and stopping during startup. Native compilation and real output still need Mac verification.
+The build checks audio library loading and analysis without requesting permission. Linux tests cover synthetic audio, permission failure and stopping during startup. MacBook testing confirmed the build and live visualization, including YouTube audio. Version 0.7.0 has no macOS browser source for metadata or playback controls.
 
 ## 0.6.2 — Mac desktop integration
 
