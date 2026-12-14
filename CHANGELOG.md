@@ -1,5 +1,11 @@
 # Amp97 development notes
 
+## 0.7.2 — Lower Mac polling overhead
+
+The Mac worker waits on the command queue between polls. Commands for a known source query that player directly. Visible playback retains the 0.8-second interval. Paused or empty sessions wait 2 seconds, hidden sessions 6 seconds. Restoring the panels requests fresh data. App discovery is cached during playback.
+
+Simulated 60-second runs with zero helper execution time counted process launches, including ps and osascript. With Music, Spotify and enabled Safari running, launches fell from 300 to 244 playing, 300 to 120 paused and 76 to 40 hidden. With no apps open, launches fell from 75 to 30. These counts exclude user commands and do not measure Mac CPU, memory or battery usage.
+
 ## 0.7.1 — Experimental YouTube controls for Safari
 
 Enable **YouTube in Safari** from a Mac panel menu to read the selected YouTube watch tab and control playback. Requires Safari Automation and browser-wide JavaScript from Apple Events permission. Off by default. The live system audio meters work independently. Tested with simulated browser responses and a JavaScript player fixture. A MacBook user confirmed that the YouTube integration worked in Safari.

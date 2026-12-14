@@ -6,7 +6,7 @@ import os
 import sys
 import time
 import subprocess
-from queue import SimpleQueue
+from queue import Empty, SimpleQueue
 from PySide6.QtCore import QThread, Signal
 
 
@@ -78,6 +78,9 @@ class Worker(QThread):
         self.demo = demo
         self.safari_enabled = False
         self.video_id = None
+        self.running_apps = set()
+        self.scan_at = 0
+        self.mac_rows = []
         self.commands = SimpleQueue()
         self.manager = None
         self.hidden = False
@@ -89,7 +92,40 @@ class Worker(QThread):
         self.track = 0
 
     def run(self):
-        asyncio.run(self.loop())
+        if sys.platform == "darwin" and not self.demo:
+            self.mac_loop()
+        else:
+            asyncio.run(self.loop())
+
+    def requestInterruption(self):
+        super().requestInterruption()
+        self.refresh_mac()
+
+    def refresh_mac(self):
+        if sys.platform == "darwin" and not self.demo:
+            self.commands.put(("", "", 0))
+
+    def mac_delay(self, rows):
+        if self.hidden:
+            return 6.0
+        return 0.8 if any(row[2] for row in rows) else 2.0
+
+    def mac_loop(self):
+        args = ("", "", 0)
+        while not self.isInterruptionRequested():
+            rows = []
+            try:
+                rows = self.mac(*args)
+                self.changed.emit(rows, "")
+            except Exception as exc:
+                self.changed.emit([], str(exc))
+            # A command, restore or quit wakes the thread without a periodic timer.
+            try:
+                args = self.commands.get(timeout=self.mac_delay(rows))
+                if not args[1]:
+                    self.scan_at = 0
+            except Empty:
+                args = ("", "", 0)
 
     async def loop(self):
         while not self.isInterruptionRequested():
@@ -99,8 +135,6 @@ class Worker(QThread):
                     data = self.sample(*args)
                 elif sys.platform == "win32":
                     data = await self.windows(*args)
-                elif sys.platform == "darwin":
-                    data = self.mac(*args)
                 else:
                     self.changed.emit([], "Use --demo on Linux")
                     return
@@ -212,12 +246,29 @@ class Worker(QThread):
         return rows
 
     def mac(self, source, action, value):
-        # Compile player-specific scripting terms only for running apps.
-        processes = subprocess.run(
-            ["/bin/ps", "-x", "-o", "comm="],
-            capture_output=True, text=True, errors="replace", timeout=3, check=True,
-        )
-        running = {os.path.basename(line.strip()) for line in processes.stdout.splitlines()}
+        now = time.monotonic()
+        if now >= self.scan_at or not self.running_apps:
+            processes = subprocess.run(
+                ["/bin/ps", "-x", "-o", "comm="],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=3,
+                check=True,
+            )
+            names = {
+                os.path.basename(line.strip()) for line in processes.stdout.splitlines()
+            }
+            self.running_apps = names.intersection({"Music", "Spotify", "Safari"})
+            self.scan_at = now + 3
+        running = self.running_apps
+        # Only contact the requested player during a command. Keep other rows
+        # until the next full poll so the source list stays stable.
+        targeted = action and any(row[0] == source for row in self.mac_rows)
+        if targeted:
+            running = running.intersection(
+                {"Safari" if source == safari.SOURCE else source}
+            )
         rows, errors = [], []
         for app in ("Music", "Spotify"):
             if app not in running:
@@ -240,9 +291,32 @@ class Worker(QThread):
                     rows.append(row)
             except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 self.video_id = None
-                errors.append("Safari timed out" if isinstance(exc, subprocess.TimeoutExpired) else str(exc))
-        else:
+                errors.append(
+                    "Safari timed out"
+                    if isinstance(exc, subprocess.TimeoutExpired)
+                    else str(exc)
+                )
+        elif not action or source == safari.SOURCE:
             self.video_id = None
+        if targeted:
+            rows.extend(
+                row
+                for row in self.mac_rows
+                if row[0] != source
+                and (
+                    row[0] in self.running_apps
+                    or (
+                        row[0] == safari.SOURCE
+                        and self.safari_enabled
+                        and "Safari" in self.running_apps
+                    )
+                )
+            )
+            order = ("Music", "Spotify", safari.SOURCE)
+            rows.sort(key=lambda row: order.index(row[0]))
+        self.mac_rows = rows
+        if not any(row[2] for row in rows):
+            self.scan_at = min(self.scan_at, now + 2)
         message = " / ".join(errors)
         if message and not rows:
             raise RuntimeError(message)

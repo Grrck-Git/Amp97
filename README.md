@@ -110,6 +110,8 @@ Append `--demo` for a simulated two-track session on any platform. Run the same 
 
 ## Performance checks
 
+On macOS, external changes can take about two seconds to appear while paused and six seconds while hidden, plus player response time. During playback newly opened apps may take about three seconds to appear. Restoring Amp97 or sending a playback command wakes the waiting worker. To compare builds on a Mac, check Activity Monitor’s Energy tab under similar playback conditions and compare the increase in completed helper CPU seconds over equal intervals.
+
 Quit older copies first. Windows prevents duplicate normal launches of this version. Run Minimal.cmd for a comparison without audio capture, tray, global shortcuts or the Apple Music slider workaround. It still uses Windows media sessions. Close it and run Amp97.cmd to restore normal functionality.
 
 Right-click a panel and select Resource usage after about 10 seconds. CPU is the rolling process average as a percentage of one logical core. Task Manager usually divides this by logical processor count. The Windows working set includes shared pages. The Mac report shows current resident memory and separately totals CPU seconds for completed helper processes. The main process percentages exclude setup and child processes such as the short-lived PowerShell helper used for Apple Music seeks.

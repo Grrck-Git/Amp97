@@ -616,7 +616,10 @@ class Controller:
         if now - self.cpu_samples[-1][0] >= 1:
             self.cpu_samples.append((now, time.process_time()))
         shown = [w for w in self.panels if w.isVisible() and not w.isMinimized()]
+        restored = self.worker.hidden and bool(shown)
         self.worker.hidden = not shown
+        if restored:
+            self.worker.refresh_mac()
         visible_meter = any(not w.shaded and w.k != "SOURCES" for w in shown)
         self.sync_capture(visible_meter and self.mode.startswith("Live"))
         if self.capture and self.capture.error:

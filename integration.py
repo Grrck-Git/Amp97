@@ -229,6 +229,7 @@ class Integration:
 
     def set_safari(self, enabled):
         self.c.worker.safari_enabled = enabled
+        self.c.worker.refresh_mac()
         self.c.settings.setValue("safariYouTube", enabled)
         if not enabled:
             import safari

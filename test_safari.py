@@ -21,7 +21,6 @@ class SafariTests(unittest.TestCase):
         run.side_effect = [
             response("Safari"),
             response('["abc","Live",true,4,null]'),
-            response("Safari"),
             response('["abc","Clip",false,25,91]'),
         ]
         self.assertEqual(worker.mac("", "", 0), [(safari.SOURCE, "Live", True, 4, 0)])

@@ -12,7 +12,7 @@ app = BUNDLE(
     name="Amp97.app",
     icon="build/Amp97.icns",
     bundle_identifier="co.garrick.amp97",
-    version="0.7.1",
+    version="0.7.2",
     info_plist={
         "NSAudioCaptureUsageDescription": "Amp97 analyzes system sound for live meters.",
         "NSHighResolutionCapable": True,
