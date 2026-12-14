@@ -12,7 +12,7 @@ The preview fits three stacked windows to the main screen up to 2.5×. It uses b
 
 ## Migration log
 
-- **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. No Xcode build or device test yet.
+- **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. MacBook testing confirmed that the preview built and ran in Xcode and controlled Apple Music. Spotify and multi-player testing remain pending.
 - **Native checks** — Run `bash macOS/check.sh` from the repository root. It checks the parser and command mapping, then builds the app. Verify both players individually and together. Check the Automation denial path, smaller displays and Retina scaling.
 - **Required before switching defaults** — Original Winamp 2.x archive support, matching bitmap rendering, windowshade, docking, scaling, Orbital details, ScreenCaptureKit and Accelerate meters, optional Safari controls, menu bar and login preferences.
 - **Release gate** — Compare CPU including helpers, memory, energy use, launch time and app size with the Python build. Record results and signing status before recommending migration.
