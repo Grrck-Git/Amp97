@@ -204,3 +204,16 @@ enum YouTube {
     return playerScript + "(..." + String(decoding: args, as: UTF8.self) + ")"
   }
 }
+
+extension Track {
+  // Keep the source snapshot immutable. A fresh response resets the time anchor.
+  func elapsed(after interval: TimeInterval) -> Int {
+    guard playing, duration > 0 else { return position }
+    return min(duration, position + Int(max(0, min(3, interval))))
+  }
+
+  var pollDelay: TimeInterval {
+    guard playing else { return 2 }
+    return duration > 0 && duration - position <= 3 ? 0.8 : 2
+  }
+}

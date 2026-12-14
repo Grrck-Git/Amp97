@@ -43,9 +43,15 @@ final class Panel: NSView {
   override var isFlipped: Bool { true }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+  // Leave a pixel margin for fractional scale factors and AppKit rounding.
+  var meterArea: NSRect {
+    index == 0
+      ? NSRect(x: 13, y: 43, width: 83, height: 17)
+      : NSRect(x: 13, y: 38, width: 250, height: 62)
+  }
+
   override func draw(_ dirtyRect: NSRect) {
     guard let app = owner else { return }
-    let track = app.current
     let colors = app.skin.colors.map { hex in
       NSColor(
         srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat((hex >> 8) & 255) / 255,
@@ -81,15 +87,34 @@ final class Panel: NSView {
           colors: [colors[5], colors[3], colors[4]])
         return
       }
-      for i in 0..<31 {
-        let level = app.level(i)
-        for j in 0..<level {
-          box(
-            x + CGFloat(i) * step, bottom - CGFloat(j + 1) * height, step - 0.6,
-            height * 0.8, j > 12 ? 7 : (j > 9 ? 4 : (j > 5 && app.skin == .night ? 3 : 5)))
+      guard let context = NSGraphicsContext.current?.cgContext else { return }
+      // Submit all segments of each color together.
+      let levels = (0..<31).map { app.level($0) }
+      for (rows, color) in [
+        (0..<6, 5), (6..<10, app.skin == .night ? 3 : 5), (10..<13, 4), (13..<15, 7),
+      ] {
+        context.beginPath()
+        for (i, level) in levels.enumerated() where level > rows.lowerBound {
+          for j in rows.prefix(level - rows.lowerBound) {
+            context.addRect(
+              CGRect(
+                x: x + CGFloat(i) * step, y: bottom - CGFloat(j + 1) * height,
+                width: step - 0.6, height: height * 0.8))
+          }
         }
+        colors[color].setFill()
+        context.fillPath()
       }
     }
+    if app.imported == nil, app.meterMode == .spectrum, index < 2, !app.shaded[index],
+      meterArea.insetBy(dx: -0.9, dy: -0.9).contains(dirtyRect)
+    {
+      colors[1].setFill()
+      NSBezierPath(rect: dirtyRect).fill()
+      if index == 0 { meter(14, 59, 2.6, 1) } else { meter(14, 99, 8, 4) }
+      return
+    }
+    let track = app.current
     let compact = app.shaded[index]
     let day = app.skin == .day
     let trim = day ? 2 : 4
@@ -113,7 +138,7 @@ final class Panel: NSView {
       box(16, 2, 180, 10, 1)
       text(index == 0 ? song : panelName, 18, 2, 3)
       if index == 0 {
-        text(time(track?.position ?? 0), 198, 2, 2)
+        text(time(app.elapsed), 198, 2, 2)
         let middle = track?.playing == true ? "Ⅱ" : "▶"
         for (i, glyph) in ["|◀", middle, "▶|"].enumerated() {
           let x = 225 + CGFloat(i) * 11
@@ -135,7 +160,7 @@ final class Panel: NSView {
     box(250, 6, 7, 2, trim)
     switch index {
     case 0:
-      let pos = track?.position ?? 0
+      let pos = app.elapsed
       let total = track?.duration ?? 0
       box(10, 20, 90, 41, 1)
       text(time(pos), 23, 22, 3, 17)
@@ -244,7 +269,7 @@ final class Panel: NSView {
         if x >= 219 && x < 265 {
           app.toggle(x < 242 ? 1 : 2)
         } else if x >= 107 && x < 195 {
-          app.seek((app.current?.position ?? 0) + (x < 151 ? -10 : 10))
+          app.seek(app.elapsed + (x < 151 ? -10 : 10))
         }
       } else if y >= 72 && y < 84 && x >= 16 && x <= 264 {
         app.seek(Int((x - 16) / 248 * CGFloat(app.current?.duration ?? 0)))
@@ -347,6 +372,21 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     if let player = lock { return tracks.first { $0.player == player } }
     return tracks.first { $0.playing } ?? tracks.first
   }
+  private var sampledAt = ProcessInfo.processInfo.systemUptime
+  private var displayedSecond = 0
+  var elapsed: Int {
+    current?.elapsed(after: ProcessInfo.processInfo.systemUptime - sampledAt) ?? 0
+  }
+
+  private func panel(_ i: Int) -> Panel? {
+    if menuBarMode { return dropdownPanels[i] }
+    return windows[i].contentView as? Panel
+  }
+
+  private func exposed(_ i: Int) -> Bool {
+    panelVisible(i) && panel(i)?.window?.occlusionState.contains(.visible) == true
+  }
+
   private let queue = DispatchQueue(label: "co.garrick.amp97.players")
   private var busy = false
   private var nextPoll = Date.distantPast
@@ -369,7 +409,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
   private func syncAudio() {
     guard windows.count == 3 else { return }
-    func expanded(_ i: Int) -> Bool { panelVisible(i) && !shaded[i] }
+    func expanded(_ i: Int) -> Bool { exposed(i) && !shaded[i] }
     let showing = interfaceActive
     audio.request(
       meterMode.shouldCapture(visible: showing, remote: expanded(0), display: expanded(1)))
@@ -415,11 +455,13 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     parent.submenu = menu
     audio.onFrame = { [weak self] in
       guard let self else { return }
-      for i in 0...1 where self.panelVisible(i) && !self.shaded[i] {
-        if self.menuBarMode {
-          self.dropdownPanels[i].needsDisplay = true
+      guard self.interfaceActive else { return }
+      for i in 0...1 where self.exposed(i) && !self.shaded[i] {
+        guard let view = self.panel(i) else { continue }
+        if self.imported == nil && self.meterMode == .spectrum {
+          view.setNeedsDisplay(view.meterArea)
         } else {
-          self.windows[i].contentView?.needsDisplay = true
+          view.needsDisplay = true
         }
       }
     }
@@ -620,13 +662,19 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
     if meterMode.live { syncAudio() }
     if Date() >= nextPoll { poll() }
+    let second = elapsed
+    if displayedSecond != second {
+      displayedSecond = second
+      panel(0)?.needsDisplay = true
+    }
     let animating =
       meterMode == .simulated && current?.playing == true
       && ((panelVisible(0) && !shaded[0]) || (panelVisible(1) && !shaded[1]))
     if animating || (current?.title.count ?? message.count) > 30 {
       let oldOffset = Int(phase)
       phase += 0.42
-      if animating || oldOffset != Int(phase) { refresh() }
+      if animating || oldOffset != Int(phase) { panel(0)?.needsDisplay = true }
+      if animating { panel(1)?.needsDisplay = true }
     } else if !meterMode.live {
       timer.fireDate = Date().addingTimeInterval(0.5)
     }
@@ -864,6 +912,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let changed = self.tracks != result
         let previousMessage = self.message
         self.tracks = result
+        self.sampledAt = ProcessInfo.processInfo.systemUptime
         if self.lock == .safari
           || (self.lock == nil && self.safariEnabled && result.isEmpty && !playerFailed)
         {
@@ -871,7 +920,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         } else {
           self.message = self.lock != nil && !playerFailed ? "Locked source offline" : hint
         }
-        self.nextPoll = Date().addingTimeInterval(self.current?.playing == true ? 0.8 : 2)
+        self.nextPoll = Date().addingTimeInterval(self.current?.pollDelay ?? 2)
         if changed || previousMessage != self.message { self.refresh() }
         if !self.pending.isEmpty { self.poll() }
       }

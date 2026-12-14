@@ -71,7 +71,7 @@ final class ClassicSkin {
   @MainActor
   func draw(_ app: Desktop, index: Int, song: String, pressed: Int) -> Bool {
     let track = app.current
-    let pos = track?.position ?? 0
+    let pos = app.elapsed
     let length = track?.duration ?? 0
     let bg = spectrum.first ?? NSColor.black
     let fg = spectrum.count > 2 ? spectrum[2] : NSColor.green

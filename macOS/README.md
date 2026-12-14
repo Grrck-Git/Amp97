@@ -1,4 +1,4 @@
-# Amp97 for macOS · Swift preview 6
+# Amp97 for macOS · Swift preview 7
 
 The `swift-native` branch develops a Swift and AppKit client alongside the working Python and Qt implementation. The comparison baseline is [v0.7.2](https://github.com/Grrck-Git/Amp97/tree/46986b1). Keep the Python client available until compatibility and resource use have been compared on the same Mac.
 
@@ -66,7 +66,10 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 
 ## Migration log
 
-- **Preview 6** — Added native Preferences, optional launch at login, resource monitoring, About, the Daybreak icon and a standalone export script. Reduced idle redraws and suspended polling while hidden. Swift logic checks passed on Linux. Xcode build, export, login and performance measurements remain pending on Mac.
+- **Preview 7** — Built-in Live Spectrum now requests redraws of the meter areas and batches segments by color. Live capture pauses when both meter windows are fully obscured. Normal playback checks move from 0.8 to 2 seconds with faster checks near track end. The remote estimates elapsed time locally at normal speed for up to three seconds. Amp97 commands still trigger an immediate check, while changes made in other apps can take a polling interval to appear. Swift clock and regression checks passed on Linux. Mac build and performance verification remain open.
+- **Preview 6 baseline** — One MacBook reading during playback with Live Spectrum and a built-in skin showed 16.7% app CPU, 7.5% helper CPU and 117.5 MiB resident memory. Compare exported builds using the same source, visible panels, scale and skin. Leave Preferences beside the meters, allow playback to settle, then average 15 consecutive two-second readings including zeros. Check that meters resume after uncovering the windows. Test external pause, track changes and seeking.
+
+- **Preview 6** — Added native Preferences, optional launch at login, resource monitoring, About, the Daybreak icon and a standalone export script. Reduced idle redraws and suspended polling while hidden. Swift logic checks passed on Linux. MacBook testing confirmed the Xcode build and export. Login verification remains open.
 
 - **Preview 5** — Added optional Safari playback, video metadata and source locking to both desktop and menu bar interfaces. Swift parser tests and a simulated JavaScript player passed on Linux. MacBook testing confirmed the Xcode build and YouTube playback control in Safari. Multi-player switching remains to be verified.
 

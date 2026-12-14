@@ -114,3 +114,10 @@ precondition(
   UsageSample(time: 4, cpu: -1, helpers: 0).percent(since: measured, helpers: false)
     == "Unavailable")
 print("Resource sampling checks passed")
+
+precondition(music.elapsed(after: 1.9) == 11 && music.pollDelay == 2)
+precondition(music.elapsed(after: 200) == 13 && music.elapsed(after: -1) == 10)
+precondition(spotify.elapsed(after: 2) == 2)
+let ending = Track(.music, "playing\t239\t240\tArtist - Song")!
+precondition(ending.elapsed(after: 2) == 240 && ending.pollDelay == 0.8)
+print("Playback clock checks passed")
