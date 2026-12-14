@@ -122,4 +122,18 @@ enum Dock {
       return CGRect(x: area.minX, y: top - frame.height, width: frame.width, height: frame.height)
     }
   }
+
+  // Popover coordinates use a bottom-left origin. Keep the remote on top.
+  static func dropdown(scale: CGFloat, shaded: [Bool], shown: Set<Int>, area: CGRect) -> [CGRect] {
+    let total = shown.reduce(CGFloat.zero) { $0 + (shaded[$1] ? 14 : 116) }
+    let fit = min(scale, max(1, area.width - 40) / 275, max(1, area.height - 60) / max(1, total))
+    var frames = Array(repeating: CGRect.null, count: shaded.count)
+    var y: CGFloat = 0
+    for i in shaded.indices.reversed() where shown.contains(i) {
+      let h = ((shaded[i] ? 14 : 116) * fit).rounded()
+      frames[i] = CGRect(x: 0, y: y, width: (275 * fit).rounded(), height: h)
+      y += h
+    }
+    return frames
+  }
 }

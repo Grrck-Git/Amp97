@@ -193,7 +193,7 @@ final class ClassicSkin {
     text("+10 SEC", 153, 61, 8)
     for i in 0...1 {
       let x = 219 + i * 23
-      if !sprite("shufrep", x, 58, 23, 12, i * 23, app.windows[i + 1].isVisible ? 73 : 61) {
+      if !sprite("shufrep", x, 58, 23, 12, i * 23, app.panelVisible(i + 1) ? 73 : 61) {
         text(i == 0 ? "EQ" : "PL", x, 61, 3)
       }
     }

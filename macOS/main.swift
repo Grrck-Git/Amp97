@@ -177,6 +177,7 @@ final class Panel: NSView {
     for item in popup.items where app.imported == nil && item.title == app.skin.rawValue {
       item.state = .on
     }
+    if app.menuBarMode { popup.item(withTitle: "Always on top")?.isHidden = true }
     let shade = popup.insertItem(
       withTitle: "Windowshade", action: #selector(toggleShade), keyEquivalent: "", at: 0)
     shade.target = self
@@ -216,7 +217,7 @@ final class Panel: NSView {
       if x < 16 {
         rightMouseDown(with: event)
       } else if x >= 260 {
-        if index == 0 { NSApp.terminate(nil) } else { app.toggle(index) }
+        if index == 0 { app.closeRemote() } else { app.toggle(index) }
       } else if app.shaded[index] && index == 0 && app.imported?.hasShade != true
         && (225..<258).contains(x)
       {
@@ -255,7 +256,7 @@ final class Panel: NSView {
   }
 }
 
-final class Desktop: NSObject, NSApplicationDelegate {
+final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   var windows: [NSWindow] = []
   var imported: ClassicSkin?
 
@@ -301,13 +302,117 @@ final class Desktop: NSObject, NSApplicationDelegate {
   private var nextPoll = Date.distantPast
   private var pending: [(Player, Command)] = []
 
+  private var statusItem: NSStatusItem?
+  private let dropdown = NSPopover()
+  private var displayTimer: Timer?
+
+  func popoverDidClose(_ notification: Notification) {
+    if menuBarMode { displayTimer?.fireDate = .distantFuture }
+  }
+  private var dropdownPanels: [Panel] = []
+  private var dropdownVisible: Set<Int> = [0, 1, 2]
+  var menuBarMode: Bool { statusItem != nil }
+  func panelVisible(_ index: Int) -> Bool {
+    menuBarMode ? dropdownVisible.contains(index) : windows[index].isVisible
+  }
+
+  func closeRemote() {
+    if menuBarMode { dropdown.performClose(nil) } else { NSApp.terminate(nil) }
+  }
+
+  private func setMenuBarMode(_ enabled: Bool) {
+    guard enabled != menuBarMode else { return }
+    if enabled {
+      let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+      guard let button = item.button else {
+        NSStatusBar.system.removeStatusItem(item)
+        return
+      }
+      button.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "Amp97")
+      button.toolTip = "Amp97"
+      button.target = self
+      button.action = #selector(toggleDropdown(_:))
+      button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+      let controller = NSViewController()
+      controller.view = NSView(frame: .zero)
+      for i in windows.indices {
+        let panel = Panel(frame: .zero)
+        panel.owner = self
+        panel.index = i
+        panel.registerForDraggedTypes([.fileURL])
+        controller.view.addSubview(panel)
+        dropdownPanels.append(panel)
+      }
+      dropdown.contentViewController = controller
+      dropdown.delegate = self
+      dropdown.behavior = .transient
+      dropdown.animates = false
+      statusItem = item
+      windows.forEach { $0.orderOut(nil) }
+      displayTimer?.fireDate = .distantFuture
+      NSApp.setActivationPolicy(.accessory)
+    } else if let item = statusItem {
+      dropdown.close()
+      dropdown.contentViewController = nil
+      dropdownPanels.removeAll()
+      NSStatusBar.system.removeStatusItem(item)
+      statusItem = nil
+      displayTimer?.fireDate = Date()
+      NSApp.setActivationPolicy(.regular)
+      restore()
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    options.item(withTitle: "Menu bar mode")?.state = enabled ? .on : .off
+    UserDefaults.standard.set(enabled, forKey: "menuBarMode")
+  }
+
+  @objc private func toggleDropdown(_ button: NSStatusBarButton) {
+    if NSApp.currentEvent?.type == .rightMouseUp {
+      dropdown.close()
+      let menu = NSMenu()
+      for name in ["Return to desktop", "Quit"] {
+        let item = menu.addItem(withTitle: name, action: #selector(choose(_:)), keyEquivalent: "")
+        item.target = self
+      }
+      menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
+    } else if dropdown.isShown {
+      dropdown.performClose(nil)
+    } else {
+      layoutDropdown()
+      NSApp.activate(ignoringOtherApps: true)
+      displayTimer?.fireDate = Date()
+      dropdown.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+      poll()
+    }
+  }
+
+  private func layoutDropdown() {
+    guard let button = statusItem?.button, let root = dropdown.contentViewController?.view else {
+      return
+    }
+    let area =
+      button.window?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+      ?? CGRect(x: 0, y: 0, width: 900, height: 800)
+    let rects = Dock.dropdown(scale: zoom, shaded: shaded, shown: dropdownVisible, area: area)
+    let size = rects.reduce(CGRect.null) { $0.union($1) }.size
+    root.setFrameSize(size)
+    dropdown.contentSize = size
+    for (i, panel) in dropdownPanels.enumerated() {
+      panel.isHidden = !dropdownVisible.contains(i)
+      if panel.isHidden { continue }
+      panel.frame = rects[i]
+      panel.bounds = NSRect(x: 0, y: 0, width: 275, height: shaded[i] ? 14 : 116)
+      panel.needsDisplay = true
+    }
+  }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
     let bar = NSMenu()
     let root = bar.addItem(withTitle: "Amp97", action: nil, keyEquivalent: "")
     root.submenu = options
     NSApp.mainMenu = bar
     for name in Skin.allCases.map({ $0.rawValue }) + [
-      "Display", "Sources", "Always on top", "Reset layout", "Quit",
+      "Display", "Sources", "Menu bar mode", "Always on top", "Reset layout", "Quit",
     ] {
       let item = options.addItem(
         withTitle: name, action: #selector(choose(_:)), keyEquivalent: name == "Quit" ? "q" : "")
@@ -342,10 +447,18 @@ final class Desktop: NSObject, NSApplicationDelegate {
       _ = loadSkin(URL(fileURLWithPath: path), restoring: true)
     }
     restore()
-    NSApp.activate(ignoringOtherApps: true)
-    poll()
-    Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
+    if UserDefaults.standard.bool(forKey: "menuBarMode") {
+      setMenuBarMode(true)
+    } else {
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    if !menuBarMode { poll() }
+    displayTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
       guard let app = self else { return }
+      if app.menuBarMode && !app.dropdown.isShown {
+        app.displayTimer?.fireDate = .distantFuture
+        return
+      }
       if Date() >= app.nextPoll { app.poll() }
       if app.current?.playing == true || (app.current?.title.count ?? 0) > 30 {
         app.phase += 0.42
@@ -364,6 +477,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
   private var drag: (start: CGPoint, frames: [CGRect], members: Set<Int>)?
 
   func beginDrag(_ index: Int, solo: Bool) {
+    guard !menuBarMode else { return }
     let members: Set<Int> = solo ? [index] : Dock.group(index, frames, visible)
     drag = (NSEvent.mouseLocation, frames, members)
     for i in members { windows[i].orderFront(nil) }
@@ -407,12 +521,16 @@ final class Desktop: NSObject, NSApplicationDelegate {
   }
 
   private func apply(_ positions: [CGRect]) {
-    let safe = Dock.recover(positions, screens: screens)
-    for (i, w) in windows.enumerated() {
-      w.level = pinned ? .floating : .normal
-      w.setFrame(safe[i], display: false)
-      w.contentView?.bounds = NSRect(x: 0, y: 0, width: 275, height: shaded[i] ? 14 : 116)
-      w.contentView?.needsDisplay = true
+    if !menuBarMode {
+      let safe = Dock.recover(positions, screens: screens)
+      for (i, w) in windows.enumerated() {
+        w.level = pinned ? .floating : .normal
+        w.setFrame(safe[i], display: false)
+        w.contentView?.bounds = NSRect(x: 0, y: 0, width: 275, height: shaded[i] ? 14 : 116)
+        w.contentView?.needsDisplay = true
+      }
+    } else {
+      layoutDropdown()
     }
     for item in options.items {
       if Skin(rawValue: item.title) != nil {
@@ -423,7 +541,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
         item.state = value.doubleValue == Double(zoom) ? .on : .off
       }
     }
-    save()
+    if !menuBarMode { save() }
   }
 
   func applicationDidChangeScreenParameters(_ notification: Notification) {
@@ -475,6 +593,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
       return
     }
     switch item.title {
+    case "Menu bar mode", "Return to desktop": setMenuBarMode(!menuBarMode)
     case "Always on top":
       pinned.toggle()
       apply(frames)
@@ -482,7 +601,14 @@ final class Desktop: NSObject, NSApplicationDelegate {
     case "Open classic skin…": openSkin()
     case "Display": toggle(1)
     case "Sources": toggle(2)
-    case "Reset layout": layout()
+    case "Reset layout":
+      if menuBarMode {
+        dropdownVisible = [0, 1, 2]
+        shaded = [false, false, false]
+        layoutDropdown()
+      } else {
+        layout()
+      }
     default:
       imported = nil
       UserDefaults.standard.removeObject(forKey: "archivePath")
@@ -493,6 +619,15 @@ final class Desktop: NSObject, NSApplicationDelegate {
   }
 
   func toggle(_ i: Int) {
+    if menuBarMode {
+      if dropdownVisible.contains(i) {
+        dropdownVisible.remove(i)
+      } else {
+        dropdownVisible.insert(i)
+      }
+      layoutDropdown()
+      return
+    }
     let w = windows[i]
     if w.isVisible { w.orderOut(nil) } else { w.orderFrontRegardless() }
     save()
@@ -500,6 +635,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
   }
 
   func refresh() {
+    if dropdown.isShown { dropdownPanels.forEach { $0.needsDisplay = true } }
     for w in windows where w.isVisible { w.contentView?.needsDisplay = true }
   }
 

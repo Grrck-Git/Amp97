@@ -14,6 +14,12 @@ Click **SKIN**, press **⌘O**, or drop a trusted `.wsz` or `.zip` on any panel.
 
 The reader uses system zlib and ImageIO. It accepts unencrypted stored or deflated ZIP entries, reads selected files in memory and requires a 275 × 116 MAIN.BMP. It limits archive size to under 16 MiB and uses bounded bitmap and text sizes. Missing optional artwork uses fallback controls or panels. Modern WAL skins and custom window shapes are unsupported. EQ sliders animate simulated levels. They do not change sound. The playlist selects sources. Skin artwork may show inactive controls such as volume or shuffle.
 
+## Menu bar mode
+
+Right-click a panel and choose **Menu bar mode**. The desktop windows and Dock icon hide. Click the waveform in the Mac menu bar to open the full skinned remote, display and source selector. Click outside or use the remote’s close button to dismiss it. Right-click the waveform for **Return to desktop** or **Quit**.
+
+The mode persists between launches. The dropdown stacks the panels and reduces the scale if needed to fit the active display. You can use EQ, PL and windowshade in the dropdown. Desktop positions, scale and panel visibility are restored when you switch back. The dropdown suspends periodic playback checks and meter animation while closed.
+
 ## Desktop controls
 
 - Drag a title bar within 12 points of a panel or screen edge to snap. Hold **Shift** when starting a drag to detach one window.
@@ -25,7 +31,7 @@ The preview uses built-in color palettes and simulated meters. It invokes macOS 
 
 ## Migration log
 
-- **Preview 3** — Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.
+- **Preview 3** — Added an optional menu bar popover using the same skinned panels. Popover geometry passed Swift tests. Native menu bar behavior still needs Mac verification. Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.
 
 - **Preview 2 build fix** — Assign context menu targets only to items with actions. Disable legacy user header search paths in Debug and Release. The corrected Preview 2 built successfully in Xcode on a MacBook.
 

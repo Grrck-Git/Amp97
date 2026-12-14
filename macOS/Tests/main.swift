@@ -61,3 +61,11 @@ for path in CommandLine.arguments.dropFirst() {
   print("Read", assets.count, "assets from", path)
 }
 print("Skin archive checks passed")
+
+let dropdown = Dock.dropdown(
+  scale: 4, shaded: [false, false, false], shown: [0, 1, 2], area: screen)
+precondition(dropdown[0].maxY < screen.height)
+precondition(dropdown[0].minY == dropdown[1].maxY && dropdown[1].minY == dropdown[2].maxY)
+let small = Dock.dropdown(scale: 2.5, shaded: [true, false, false], shown: [0, 2], area: screen)
+precondition(small[0].height == 35 && small[1].isNull && small[0].minY == small[2].maxY)
+print("Popover checks passed")
