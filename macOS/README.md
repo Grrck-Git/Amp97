@@ -41,7 +41,7 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 
 ## Migration log
 
-- **Preview 4 build fix** — Moved app startup and the desktop controller onto the main actor in Desktop.swift. The display timer runs on the main run loop. Audio analysis remains on a serial worker queue. Xcode rebuild pending.
+- **Preview 4 build fix** — Moved app startup and the desktop controller onto the main actor in Desktop.swift. The display timer runs on the main run loop. Audio analysis remains on a serial worker queue. The corrected Preview 4 built successfully in Xcode on a MacBook.
 
 - **Preview 4** — Added optional ScreenCaptureKit system audio, an Accelerate FFT, spectrum and waveform rendering, classic skin colors and capture suspension. On Linux the Swift tests use a reference Fourier transform for silence and tone checks. Run `bash macOS/check.sh` on a Mac to exercise Accelerate and build the Xcode target. Native testing of capture, permissions and energy use is pending.
 
