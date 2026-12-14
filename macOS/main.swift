@@ -1,263 +1,459 @@
 import AppKit
 
 enum Skin: String, CaseIterable {
-    case classic = "Classic", day = "Daybreak", night = "Nightwatch"
-    var colors: [Int] {
-        switch self {
-        case .classic: return [0x454960, 0x080f12, 0xd7dbea, 0x8fff70, 0xffc155]
-        case .day: return [0xf0e8d6, 0x061838, 0x071b40, 0xfff4dc, 0xff9238]
-        case .night: return [0x20252e, 0x070f12, 0xe0e8f0, 0x80ffac, 0xffbb39]
-        }
+  case classic = "Classic"
+  case day = "Daybreak"
+  case night = "Nightwatch"
+  var colors: [Int] {
+    switch self {
+    case .classic:
+      return [0x454960, 0x080f12, 0xd7dbea, 0x8fff70, 0xffc155, 0x8fff70, 0x313884, 0xffc155]
+    case .day:
+      return [0xf0e8d6, 0x061838, 0x071b40, 0xfff4dc, 0xffac32, 0x46bfff, 0x92bbe5, 0xdf4d15]
+    case .night:
+      return [0x20252e, 0x070f12, 0xe0e8f0, 0x80ffac, 0xffbb39, 0x46da91, 0x242f36, 0xffbb39]
     }
+  }
 }
 
 final class Panel: NSView {
-    weak var owner: Desktop?
-    var index = 0
-    override var isFlipped: Bool { true }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+  weak var owner: Desktop?
+  var index = 0
+  override var isFlipped: Bool { true }
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let app = owner else { return }
-        let track = app.current
-        let colors = app.skin.colors.map { hex in
-            NSColor(srgbRed: CGFloat(hex >> 16)/255, green: CGFloat((hex >> 8) & 255)/255,
-                    blue: CGFloat(hex & 255)/255, alpha: 1)
-        }
-        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: Int) {
-            colors[c].setFill()
-            NSBezierPath(rect: NSRect(x: x, y: y, width: w, height: h)).fill()
-        }
-        func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ c: Int, _ size: CGFloat = 8) {
-            (s as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: size, weight: .bold),
-                .foregroundColor: colors[c]
-            ])
-        }
-        func key(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ s: String) {
-            box(x, y, width, 15, 1)
-            box(x, y, width-1, 14, 2)
-            box(x+1, y+1, width-2, 13, 0)
-            text(s, x + (width - CGFloat(s.count)*4.8)/2, y+2, 2)
-        }
-        func time(_ seconds: Int) -> String {
-            String(format: "%02d:%02d", seconds/60, seconds%60)
-        }
-        func meter(_ x: CGFloat, _ bottom: CGFloat, _ step: CGFloat, _ height: CGFloat) {
-            guard track?.playing == true else { return }
-            for i in 0..<31 {
-                let level = 7 + Int(4*sin(Double(i)*0.5 + app.phase) + 3*cos(Double(i)*4 - app.phase))
-                for j in 0..<level {
-                    box(x + CGFloat(i)*step, bottom - CGFloat(j+1)*height, step-0.6,
-                        height*0.8, j > 10 ? 4 : 3)
-                }
-            }
-        }
-        box(0,0,275,116,0)
-        box(2,2,271,12,1)
-        text("≡",5,2,4)
-        text("AMP97  /  " + app.windows[index].title,94,3,3)
-        text("×",263,2,4)
-        if app.skin == .day {
-            for (i, color) in [NSColor.systemRed, .systemOrange, .systemBlue].enumerated() {
-                color.setFill()
-                NSBezierPath(rect: NSRect(x: 18, y: CGFloat(4+i*3), width: 49, height: 2)).fill()
-            }
-        }
-        switch index {
-        case 0:
-            let pos = track?.position ?? 0
-            let total = track?.duration ?? 0
-            box(10,20,90,41,1)
-            text(time(pos), 23,22,3,17)
-            meter(14,59,2.6,1)
-            box(107,20,158,30,1)
-            let title = (track?.title ?? app.message).uppercased()
-            let loop = title + "   •   "
-            let offset = title.count > 30 ? Int(app.phase) % loop.count : 0
-            text(String((loop + title).dropFirst(offset).prefix(min(30,title.count))),111,22,3)
-            text(track?.player.rawValue.uppercased() ?? "NO SESSION",111,37,4)
-            key(107,54,44,"-10 SEC")
-            key(151,54,44,"+10 SEC")
-            key(219,54,23,"EQ")
-            key(242,54,23,"PL")
-            box(16,75,248,5,1)
-            box(16 + 219 * min(1,CGFloat(pos)/CGFloat(max(total,1))),73,29,9,4)
-            for (i, s) in ["|◀","▶","Ⅱ","■","▶|"].enumerated() {
-                key(16+CGFloat(i)*23,89,23,s)
-            }
-            key(136,89,32,"SKIN")
-            box(174,89,89,15,1)
-            text(time(total) + "  TOTAL",181,91,3)
-        case 1:
-            box(8,19,259,83,1)
-            text("SIMULATED",15,23,4)
-            meter(14,99,8,4)
-            text("DISPLAY ONLY     NO AUDIO CAPTURE",10,103,2)
-        default:
-            box(6,18,263,92,1)
-            for (i,name) in ["Automatic","Music","Spotify"].enumerated() {
-                let selected = i == 0 ? app.lock == nil : app.lock?.rawValue == name
-                text((selected ? "> " : "  ") + name,12,23+CGFloat(i)*16,selected ? 4 : 3)
-            }
-            text("SELECT SOURCE",12,94,4)
-        }
+  override func draw(_ dirtyRect: NSRect) {
+    guard let app = owner else { return }
+    let track = app.current
+    let colors = app.skin.colors.map { hex in
+      NSColor(
+        srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+        blue: CGFloat(hex & 255) / 255, alpha: 1)
     }
+    func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: Int) {
+      colors[c].setFill()
+      NSBezierPath(rect: NSRect(x: x, y: y, width: w, height: h)).fill()
+    }
+    func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ c: Int, _ size: CGFloat = 8) {
+      (s as NSString).draw(
+        at: NSPoint(x: x, y: y),
+        withAttributes: [
+          .font: NSFont.monospacedSystemFont(ofSize: size, weight: .bold),
+          .foregroundColor: colors[c],
+        ])
+    }
+    func key(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ s: String) {
+      box(x, y, width, 15, 1)
+      box(x, y, width - 1, 14, 2)
+      let play = s == "▶"
+      box(x + 1, y + 1, width - 2, 13, play && app.skin == .day ? 7 : 0)
+      text(s, x + (width - CGFloat(s.count) * 4.8) / 2, y + 2, play && app.skin != .classic ? 3 : 2)
+    }
+    func time(_ seconds: Int) -> String {
+      String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+    func meter(_ x: CGFloat, _ bottom: CGFloat, _ step: CGFloat, _ height: CGFloat) {
+      guard track?.playing == true else { return }
+      for i in 0..<31 {
+        let level =
+          7 + Int(4 * sin(Double(i) * 0.5 + app.phase) + 3 * cos(Double(i) * 4 - app.phase))
+        for j in 0..<level {
+          box(
+            x + CGFloat(i) * step, bottom - CGFloat(j + 1) * height, step - 0.6,
+            height * 0.8, j > 12 ? 7 : (j > 9 ? 4 : (j > 5 && app.skin == .night ? 3 : 5)))
+        }
+      }
+    }
+    let compact = app.shaded[index]
+    let day = app.skin == .day
+    let trim = day ? 2 : 4
+    let title = (track?.title ?? app.message).uppercased()
+    let loop = title + "   •   "
+    let offset = title.count > 30 ? Int(app.phase) % loop.count : 0
+    let song = String((loop + title).dropFirst(offset).prefix(min(30, title.count)))
+    box(0, 0, 275, compact ? 14 : 116, 1)
+    box(1, 1, 273, compact ? 12 : 114, 0)
+    if app.skin == .classic { box(2, 2, 271, 11, 1) }
+    if day {
+      for (i, c) in [7, 4, 5].enumerated() {
+        box(compact ? 3 : 18, 3 + CGFloat(i) * 3, compact ? 11 : 52, 2, c)
+      }
+    }
+    if !compact || !day { text("≡", 5, 2, trim) }
+    text("×", 263, 2, trim)
+    let panelName = "AMP97  /  " + app.windows[index].title
+    if compact {
+      box(16, 2, 180, 10, 1)
+      text(index == 0 ? song : panelName, 18, 2, 3)
+      if index == 0 {
+        text(time(track?.position ?? 0), 198, 2, 2)
+        let middle = track?.playing == true ? "Ⅱ" : "▶"
+        for (i, glyph) in ["|◀", middle, "▶|"].enumerated() {
+          let x = 225 + CGFloat(i) * 11
+          box(x, 2, 10, 10, 1)
+          text(glyph, x + 1, 3, 4, 7)
+        }
+      }
+      return
+    }
+    if app.skin != .classic {
+      box(2, 14, 271, 1, 1)
+      box(175, 10, 61, 1, 2)
+      for i in 0...20 {
+        let height: CGFloat = i % 5 == 0 ? 4 : 2
+        box(175 + CGFloat(i) * 3, 10 - height, 1, height, 2)
+      }
+    }
+    text(panelName, day ? 82 : (app.skin == .night ? 22 : 94), 3, 2)
+    box(250, 6, 7, 2, trim)
+    switch index {
+    case 0:
+      let pos = track?.position ?? 0
+      let total = track?.duration ?? 0
+      box(10, 20, 90, 41, 1)
+      text(time(pos), 23, 22, 3, 17)
+      meter(14, 59, 2.6, 1)
+      box(107, 20, 158, 30, 1)
+      text(song, 111, 22, 3)
+      text(track?.player.rawValue.uppercased() ?? "NO SESSION", 111, 37, 4)
+      key(107, 54, 44, "-10 SEC")
+      key(151, 54, 44, "+10 SEC")
+      key(219, 54, 23, "EQ")
+      key(242, 54, 23, "PL")
+      box(16, 75, 248, 5, 1)
+      box(16 + 219 * min(1, CGFloat(pos) / CGFloat(max(total, 1))), 73, 29, 9, 7)
+      for (i, s) in ["|◀", "▶", "Ⅱ", "■", "▶|"].enumerated() {
+        key(16 + CGFloat(i) * 23, 89, 23, s)
+      }
+      key(136, 89, 32, "SKIN")
+      box(174, 89, 89, 15, 1)
+      text(time(total) + "  TOTAL", 181, 91, 3)
+    case 1:
+      box(8, 19, 259, 83, 1)
+      text("SIMULATED", 15, 23, 4)
+      meter(14, 99, 8, 4)
+      text("DISPLAY ONLY     NO AUDIO CAPTURE", 10, 103, 2)
+    default:
+      box(6, 18, 263, 92, 1)
+      if day { box(7, 19, 261, 90, 0) }
+      for (i, name) in ["Automatic", "Music", "Spotify"].enumerated() {
+        let selected = i == 0 ? app.lock == nil : app.lock?.rawValue == name
+        let y = 23 + CGFloat(i) * 16
+        if selected {
+          box(9, y - 2, 257, 14, app.skin == .night ? 4 : 6)
+          box(10, y - 1, 255, 12, 6)
+        }
+        text((selected ? "> " : "  ") + name, 12, y, day ? 2 : 3)
+      }
+      text("SELECT SOURCE", 12, 94, trim)
+    }
+  }
 
-    override func rightMouseDown(with event: NSEvent) {
-        if let menu = owner?.options { NSMenu.popUpContextMenu(menu, with: event, for: self) }
-    }
+  override func rightMouseDown(with event: NSEvent) {
+    guard let app = owner, let popup = app.options.copy() as? NSMenu else { return }
+    for item in popup.items where !item.isSeparator { item.target = app }
+    for item in popup.items where item.title == app.skin.rawValue { item.state = .on }
+    let shade = popup.insertItem(
+      withTitle: "Windowshade", action: #selector(toggleShade), keyEquivalent: "", at: 0)
+    shade.target = self
+    shade.state = app.shaded[index] ? .on : .off
+    NSMenu.popUpContextMenu(popup, with: event, for: self)
+  }
 
-    override func mouseDown(with event: NSEvent) {
-        guard let app = owner else { return }
-        let p = convert(event.locationInWindow, from: nil)
-        let x = p.x, y = p.y
-        if y < 15 {
-            if x < 16 { rightMouseDown(with: event) }
-            else if x >= 260 {
-                if index == 0 { NSApp.terminate(nil) } else { window?.orderOut(nil) }
-            } else { window?.performDrag(with: event) }
-        } else if index == 2 && y >= 20 && y < 68 {
-            let row = Int((y-20)/16)
-            app.lock = row == 0 ? nil : Player.allCases[row-1]
-            app.refresh()
-        } else if index == 0 {
-            if (54..<69).contains(y) {
-                if x >= 219 && x < 265 { app.toggle(x < 242 ? 1 : 2) }
-                else if x >= 107 && x < 195 { app.seek((app.current?.position ?? 0) + (x < 151 ? -10 : 10)) }
-            } else if y >= 72 && y < 84 && x >= 16 && x <= 264 {
-                app.seek(Int((x-16)/248 * CGFloat(app.current?.duration ?? 0)))
-            } else if y >= 88 && y < 105 {
-                if x >= 136 && x < 168 { rightMouseDown(with: event) }
-                else if x >= 16 && x < 131 {
-                    let actions: [Command] = [.previous,.play,.pause,.stop,.next]
-                    app.send(actions[Int((x-16)/23)])
-                }
-            }
+  @objc func toggleShade() { owner?.shade(index) }
+
+  override func mouseDragged(with event: NSEvent) { owner?.moveDrag() }
+  override func mouseUp(with event: NSEvent) { owner?.endDrag() }
+
+  override func mouseDown(with event: NSEvent) {
+    guard let app = owner else { return }
+    let p = convert(event.locationInWindow, from: nil)
+    let x = p.x
+    let y = p.y
+    if y < 15 {
+      if x < 16 {
+        rightMouseDown(with: event)
+      } else if x >= 260 {
+        if index == 0 { NSApp.terminate(nil) } else { app.toggle(index) }
+      } else if app.shaded[index] && index == 0 && (225..<258).contains(x) {
+        let middle: Command = app.current?.playing == true ? .pause : .play
+        app.send([Command.previous, middle, .next][Int((x - 225) / 11)])
+      } else if event.clickCount == 2 || (!app.shaded[index] && x >= 248) {
+        app.shade(index)
+      } else {
+        app.beginDrag(index, solo: event.modifierFlags.contains(.shift))
+      }
+    } else if index == 2 && y >= 20 && y < 68 {
+      let row = Int((y - 20) / 16)
+      app.lock = row == 0 ? nil : Player.allCases[row - 1]
+      app.refresh()
+    } else if index == 0 {
+      if (54..<69).contains(y) {
+        if x >= 219 && x < 265 {
+          app.toggle(x < 242 ? 1 : 2)
+        } else if x >= 107 && x < 195 {
+          app.seek((app.current?.position ?? 0) + (x < 151 ? -10 : 10))
         }
+      } else if y >= 72 && y < 84 && x >= 16 && x <= 264 {
+        app.seek(Int((x - 16) / 248 * CGFloat(app.current?.duration ?? 0)))
+      } else if y >= 88 && y < 105 {
+        if x >= 136 && x < 168 {
+          rightMouseDown(with: event)
+        } else if x >= 16 && x < 131 {
+          let actions: [Command] = [.previous, .play, .pause, .stop, .next]
+          app.send(actions[Int((x - 16) / 23)])
+        }
+      }
     }
+  }
 }
 
 final class Desktop: NSObject, NSApplicationDelegate {
-    var windows: [NSWindow] = []
-    let options = NSMenu()
-    var skin = Skin(rawValue: UserDefaults.standard.string(forKey:"skin") ?? "") ?? .classic
-    var lock: Player?
-    var tracks: [Track] = []
-    var phase = 0.0
-    var message = "Start Music or Spotify"
-    var current: Track? {
-        if let player = lock { return tracks.first { $0.player == player } }
-        return tracks.first { $0.playing } ?? tracks.first
-    }
-    private let queue = DispatchQueue(label:"co.garrick.amp97.players")
-    private var busy = false
-    private var nextPoll = Date.distantPast
-    private var pending: [(Player,Command)] = []
+  var windows: [NSWindow] = []
+  let options = NSMenu()
+  var skin = Skin(rawValue: UserDefaults.standard.string(forKey: "skin") ?? "") ?? .classic
+  var lock = UserDefaults.standard.string(forKey: "source").flatMap { Player(rawValue: $0) } {
+    didSet { UserDefaults.standard.set(lock?.rawValue, forKey: "source") }
+  }
+  var tracks: [Track] = []
+  var phase = 0.0
+  var message = "Start Music or Spotify"
+  var current: Track? {
+    if let player = lock { return tracks.first { $0.player == player } }
+    return tracks.first { $0.playing } ?? tracks.first
+  }
+  private let queue = DispatchQueue(label: "co.garrick.amp97.players")
+  private var busy = false
+  private var nextPoll = Date.distantPast
+  private var pending: [(Player, Command)] = []
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        let bar = NSMenu()
-        let root = bar.addItem(withTitle:"Amp97",action:nil,keyEquivalent:"")
-        root.submenu = options
-        NSApp.mainMenu = bar
-        for name in Skin.allCases.map({ $0.rawValue }) + ["Display","Sources","Reset layout","Quit"] {
-            let item = options.addItem(withTitle:name, action:#selector(choose(_:)), keyEquivalent:name == "Quit" ? "q" : "")
-            item.target = self
-        }
-        for (i,name) in ["REMOTE","DISPLAY","SOURCES"].enumerated() {
-            let w = NSWindow(contentRect:.zero,styleMask:.borderless,backing:.buffered,defer:false)
-            w.title = name
-            w.isReleasedWhenClosed = false
-            let panel = Panel(frame:.zero)
-            panel.index = i
-            panel.owner = self
-            w.contentView = panel
-            windows.append(w)
-        }
-        layout()
-        NSApp.activate(ignoringOtherApps:true)
-        poll()
-        Timer.scheduledTimer(withTimeInterval:0.12,repeats:true) { [weak self] _ in
-            guard let app = self else { return }
-            if Date() >= app.nextPoll { app.poll() }
-            if app.current?.playing == true || (app.current?.title.count ?? 0) > 30 {
-                app.phase += 0.42
-                app.refresh()
-            }
-        }
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    let bar = NSMenu()
+    let root = bar.addItem(withTitle: "Amp97", action: nil, keyEquivalent: "")
+    root.submenu = options
+    NSApp.mainMenu = bar
+    for name in Skin.allCases.map({ $0.rawValue }) + [
+      "Display", "Sources", "Always on top", "Reset layout", "Quit",
+    ] {
+      let item = options.addItem(
+        withTitle: name, action: #selector(choose(_:)), keyEquivalent: name == "Quit" ? "q" : "")
+      item.target = self
     }
+    options.insertItem(.separator(), at: 3)
+    for (i, scale) in Dock.scales.enumerated() {
+      let item = options.insertItem(
+        withTitle: String(format: "Scale %g×", Double(scale)),
+        action: #selector(choose(_:)), keyEquivalent: "", at: 4 + i)
+      item.target = self
+      item.representedObject = NSNumber(value: Double(scale))
+    }
+    options.insertItem(.separator(), at: 4 + Dock.scales.count)
+    for (i, name) in ["REMOTE", "DISPLAY", "SOURCES"].enumerated() {
+      let w = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 275, height: 116), styleMask: .borderless,
+        backing: .buffered, defer: false)
+      w.title = name
+      w.isReleasedWhenClosed = false
+      let panel = Panel(frame: .zero)
+      panel.index = i
+      panel.owner = self
+      w.contentView = panel
+      windows.append(w)
+    }
+    restore()
+    NSApp.activate(ignoringOtherApps: true)
+    poll()
+    Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
+      guard let app = self else { return }
+      if Date() >= app.nextPoll { app.poll() }
+      if app.current?.playing == true || (app.current?.title.count ?? 0) > 30 {
+        app.phase += 0.42
+        app.refresh()
+      }
+    }
+  }
 
-    func layout() {
-        let area = NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:900,height:900)
-        let zoom = min(2.5, area.height/348, area.width/275)
-        for (i,w) in windows.enumerated() {
-            w.setFrame(NSRect(x:area.midX-137.5*zoom,y:area.midY+(58-CGFloat(i)*116)*zoom,
-                              width:275*zoom,height:116*zoom),display:false)
-            w.contentView?.bounds = NSRect(x:0,y:0,width:275,height:116)
-            w.orderFrontRegardless()
-        }
-    }
+  private var screens: [CGRect] { NSScreen.screens.map { $0.visibleFrame } }
+  private var visible: Set<Int> { Set(windows.indices.filter { windows[$0].isVisible }) }
+  private var frames: [CGRect] { windows.map { $0.frame } }
+  private var sizes: [CGSize] { shaded.map { Dock.size(zoom, $0) } }
+  private var zoom: CGFloat = 2.5
+  var shaded = [false, false, false]
+  private var pinned = UserDefaults.standard.bool(forKey: "pinned")
+  private var drag: (start: CGPoint, frames: [CGRect], members: Set<Int>)?
 
-    @objc func choose(_ item: NSMenuItem) {
-        switch item.title {
-        case "Quit": NSApp.terminate(nil)
-        case "Display": toggle(1)
-        case "Sources": toggle(2)
-        case "Reset layout": layout()
-        default:
-            skin = Skin(rawValue:item.title) ?? .classic
-            UserDefaults.standard.set(skin.rawValue,forKey:"skin")
-            refresh()
-        }
-    }
+  func beginDrag(_ index: Int, solo: Bool) {
+    let members: Set<Int> = solo ? [index] : Dock.group(index, frames, visible)
+    drag = (NSEvent.mouseLocation, frames, members)
+    for i in members { windows[i].orderFront(nil) }
+    windows[index].orderFront(nil)
+  }
 
-    func toggle(_ i: Int) {
-        let w = windows[i]
-        if w.isVisible { w.orderOut(nil) } else { w.orderFrontRegardless() }
+  func moveDrag() {
+    guard let drag else { return }
+    let point = NSEvent.mouseLocation
+    let dx = (point.x - drag.start.x).rounded()
+    let dy = (point.y - drag.start.y).rounded()
+    let shifted = drag.frames.map { $0.offsetBy(dx: dx, dy: dy) }
+    let screen = screens.first { $0.contains(point) } ?? screens.first ?? .zero
+    let snap = Dock.snap(
+      drag.members.sorted().map { shifted[$0] },
+      to: visible.subtracting(drag.members).sorted().map { drag.frames[$0] },
+      in: screen)
+    for i in drag.members {
+      windows[i].setFrameOrigin(shifted[i].offsetBy(dx: snap.x, dy: snap.y).origin)
     }
+  }
 
-    func refresh() {
-        for w in windows where w.isVisible { w.contentView?.needsDisplay = true }
-    }
+  func endDrag() {
+    guard drag != nil else { return }
+    drag = nil
+    apply(frames)
+  }
 
-    func seek(_ value: Int) {
-        if let track = current, track.duration > 0 { send(.seek(max(0,min(value,track.duration)))) }
-    }
+  func shade(_ i: Int) {
+    shaded[i].toggle()
+    apply(Dock.fit(Dock.reflow(frames, sizes: sizes), screens: screens))
+  }
 
-    func send(_ command: Command) {
-        guard let player = current?.player else { return }
-        pending.append((player,command))
-        poll()
-    }
+  private func save() {
+    let prefs = UserDefaults.standard
+    prefs.set(Double(zoom), forKey: "zoom")
+    prefs.set(pinned, forKey: "pinned")
+    prefs.set(shaded, forKey: "shaded")
+    prefs.set(visible.sorted(), forKey: "visible")
+    prefs.set(frames.map { NSStringFromRect($0) }, forKey: "frames")
+  }
 
-    func poll() {
-        guard !busy else { return }
-        busy = true
-        let request = pending.isEmpty ? nil : pending.removeFirst()
-        let running = Player.allCases.filter {
-            !NSRunningApplication.runningApplications(withBundleIdentifier:$0.bundleID).isEmpty
-        }
-        queue.async {
-            var rows: [Track] = []
-            var failure = false
-            for player in running {
-                do {
-                    let command = request?.0 == player ? request?.1 : nil
-                    if let track = try player.read(command) { rows.append(track) }
-                } catch { failure = true }
-            }
-            let result = rows
-            let hint = failure ? "Check Automation access" : "Start Music or Spotify"
-            DispatchQueue.main.async {
-                self.tracks = result
-                self.message = hint
-                self.nextPoll = Date().addingTimeInterval(self.current?.playing == true ? 0.8 : 2)
-                self.busy = false
-                self.refresh()
-                if !self.pending.isEmpty { self.poll() }
-            }
-        }
+  private func apply(_ positions: [CGRect]) {
+    let safe = Dock.recover(positions, screens: screens)
+    for (i, w) in windows.enumerated() {
+      w.level = pinned ? .floating : .normal
+      w.setFrame(safe[i], display: false)
+      w.contentView?.bounds = NSRect(x: 0, y: 0, width: 275, height: shaded[i] ? 14 : 116)
+      w.contentView?.needsDisplay = true
     }
+    for item in options.items {
+      if Skin(rawValue: item.title) != nil { item.state = item.title == skin.rawValue ? .on : .off }
+      if item.title == "Always on top" { item.state = pinned ? .on : .off }
+      if let value = item.representedObject as? NSNumber {
+        item.state = value.doubleValue == Double(zoom) ? .on : .off
+      }
+    }
+    save()
+  }
+
+  func applicationDidChangeScreenParameters(_ notification: Notification) {
+    if windows.count == 3 { apply(frames) }
+  }
+
+  private func restore() {
+    let prefs = UserDefaults.standard
+    let scale = CGFloat(prefs.double(forKey: "zoom"))
+    guard Dock.scales.contains(scale),
+      let states = prefs.array(forKey: "shaded") as? [Bool], states.count == 3,
+      let saved = prefs.stringArray(forKey: "frames"), saved.count == 3,
+      let shown = prefs.array(forKey: "visible") as? [Int]
+    else {
+      layout()
+      return
+    }
+    zoom = scale
+    shaded = states
+    let old = saved.map { NSRectFromString($0) }
+    guard old.map({ $0.size }) == sizes else {
+      layout()
+      return
+    }
+    for i in windows.indices where i == 0 || shown.contains(i) {
+      windows[i].orderFrontRegardless()
+    }
+    apply(old)
+  }
+
+  func layout() {
+    let area = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 900, height: 900)
+    zoom = Dock.scales.last { $0 <= 2.5 && $0 * 348 <= area.height && $0 * 275 <= area.width } ?? 1
+    shaded = [false, false, false]
+    let size = Dock.size(zoom, false)
+    let left = (area.midX - size.width / 2).rounded()
+    let bottom = (area.midY - size.height * 1.5).rounded()
+    for w in windows { w.orderFrontRegardless() }
+    apply(
+      windows.indices.map { i in
+        CGRect(origin: CGPoint(x: left, y: bottom + CGFloat(2 - i) * size.height), size: size)
+      })
+  }
+
+  @objc func choose(_ item: NSMenuItem) {
+    if let number = item.representedObject as? NSNumber {
+      zoom = CGFloat(number.doubleValue)
+      apply(Dock.fit(Dock.reflow(frames, sizes: sizes), screens: screens))
+      return
+    }
+    switch item.title {
+    case "Always on top":
+      pinned.toggle()
+      apply(frames)
+    case "Quit": NSApp.terminate(nil)
+    case "Display": toggle(1)
+    case "Sources": toggle(2)
+    case "Reset layout": layout()
+    default:
+      skin = Skin(rawValue: item.title) ?? .classic
+      UserDefaults.standard.set(skin.rawValue, forKey: "skin")
+      apply(frames)
+    }
+  }
+
+  func toggle(_ i: Int) {
+    let w = windows[i]
+    if w.isVisible { w.orderOut(nil) } else { w.orderFrontRegardless() }
+    save()
+  }
+
+  func refresh() {
+    for w in windows where w.isVisible { w.contentView?.needsDisplay = true }
+  }
+
+  func seek(_ value: Int) {
+    if let track = current, track.duration > 0 { send(.seek(max(0, min(value, track.duration)))) }
+  }
+
+  func send(_ command: Command) {
+    guard let player = current?.player else { return }
+    pending.append((player, command))
+    poll()
+  }
+
+  func poll() {
+    guard !busy else { return }
+    busy = true
+    let request = pending.isEmpty ? nil : pending.removeFirst()
+    let running = Player.allCases.filter {
+      !NSRunningApplication.runningApplications(withBundleIdentifier: $0.bundleID).isEmpty
+    }
+    queue.async {
+      var rows: [Track] = []
+      var failure = false
+      for player in running {
+        do {
+          let command = request?.0 == player ? request?.1 : nil
+          if let track = try player.read(command) { rows.append(track) }
+        } catch { failure = true }
+      }
+      let result = rows
+      let hint = failure ? "Check Automation access" : "Start Music or Spotify"
+      DispatchQueue.main.async {
+        self.tracks = result
+        self.message = hint
+        self.nextPoll = Date().addingTimeInterval(self.current?.playing == true ? 0.8 : 2)
+        self.busy = false
+        self.refresh()
+        if !self.pending.isEmpty { self.poll() }
+      }
+    }
+  }
 }
 
 let app = NSApplication.shared

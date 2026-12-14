@@ -6,7 +6,7 @@
  objects = {
  A00000000000000000000001 = {isa = PBXProject; buildConfigurationList = A00000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = A00000000000000000000003; productRefGroup = A00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000005); };
  A00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000006,A00000000000000000000007); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
- A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000008,A00000000000000000000009,A00000000000000000000004); sourceTree = "<group>"; };
+ A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000008,A00000000000000000000009,A00000000000000000000019,A00000000000000000000004); sourceTree = "<group>"; };
  A00000000000000000000004 = {isa = PBXGroup; children = (A00000000000000000000010); name = Products; sourceTree = "<group>"; };
  A00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000011; buildPhases = (A00000000000000000000012,A00000000000000000000013,A00000000000000000000014); buildRules = (); dependencies = (); name = Amp97; productName = Amp97; productReference = A00000000000000000000010; productType = "com.apple.product-type.application"; };
  A00000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = macosx; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
@@ -15,13 +15,15 @@
  A00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
  A00000000000000000000010 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Amp97.app; sourceTree = BUILT_PRODUCTS_DIR; };
  A00000000000000000000011 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000015,A00000000000000000000016); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
- A00000000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000017,A00000000000000000000018); runOnlyForDeploymentPostprocessing = 0; };
+ A00000000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000017,A00000000000000000000018,A00000000000000000000020); runOnlyForDeploymentPostprocessing = 0; };
  A00000000000000000000013 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
  A00000000000000000000014 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
- A00000000000000000000015 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSAppleEventsUsageDescription = "Amp97 reads track information and controls playback in Music and Spotify."; MACOSX_DEPLOYMENT_TARGET = 13.0; PRODUCT_BUNDLE_IDENTIFIER = co.garrick.amp97.native; PRODUCT_NAME = Amp97; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; SWIFT_VERSION = 5.0; }; name = Debug; };
- A00000000000000000000016 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSAppleEventsUsageDescription = "Amp97 reads track information and controls playback in Music and Spotify."; MACOSX_DEPLOYMENT_TARGET = 13.0; PRODUCT_BUNDLE_IDENTIFIER = co.garrick.amp97.native; PRODUCT_NAME = Amp97; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; SWIFT_VERSION = 5.0; }; name = Release; };
+ A00000000000000000000015 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSAppleEventsUsageDescription = "Amp97 reads track information and controls playback in Music and Spotify."; MACOSX_DEPLOYMENT_TARGET = 13.0; PRODUCT_BUNDLE_IDENTIFIER = co.garrick.amp97.native; PRODUCT_NAME = Amp97; MARKETING_VERSION = 0.2.0; CURRENT_PROJECT_VERSION = 2; SWIFT_VERSION = 5.0; }; name = Debug; };
+ A00000000000000000000016 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSAppleEventsUsageDescription = "Amp97 reads track information and controls playback in Music and Spotify."; MACOSX_DEPLOYMENT_TARGET = 13.0; PRODUCT_BUNDLE_IDENTIFIER = co.garrick.amp97.native; PRODUCT_NAME = Amp97; MARKETING_VERSION = 0.2.0; CURRENT_PROJECT_VERSION = 2; SWIFT_VERSION = 5.0; }; name = Release; };
  A00000000000000000000017 = {isa = PBXBuildFile; fileRef = A00000000000000000000008; };
  A00000000000000000000018 = {isa = PBXBuildFile; fileRef = A00000000000000000000009; };
+ A00000000000000000000019 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dock.swift; sourceTree = "<group>"; };
+ A00000000000000000000020 = {isa = PBXBuildFile; fileRef = A00000000000000000000019; };
  };
  rootObject = A00000000000000000000001;
 }
