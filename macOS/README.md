@@ -52,7 +52,7 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 
 ## Migration log
 
-- **Preview 5** — Added optional Safari playback, video metadata and source locking to both desktop and menu bar interfaces. Swift parser tests and a simulated JavaScript player passed on Linux. The Xcode build, Safari permissions and playback on a Mac still need verification.
+- **Preview 5** — Added optional Safari playback, video metadata and source locking to both desktop and menu bar interfaces. Swift parser tests and a simulated JavaScript player passed on Linux. MacBook testing confirmed the Xcode build and YouTube playback control in Safari. Multi-player switching remains to be verified.
 
 - **Preview 4 build fix** — Moved app startup and the desktop controller onto the main actor in Desktop.swift. The display timer runs on the main run loop. Audio analysis remains on a serial worker queue. The corrected Preview 4 built successfully in Xcode on a MacBook.
 
@@ -65,5 +65,5 @@ It invokes macOS osascript on a serial queue. It requires no Python installation
 - **Preview 2** — Added docking, compact controls, half-step scaling, saved layouts and pinning. Updated Orbital title bars, meters, controls and source highlights. Swift geometry and player checks passed on Linux. Dragging, Retina rendering and preference restoration still need testing on Mac.
 - **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. MacBook testing confirmed that the preview built and ran in Xcode and controlled Apple Music. Spotify and multi-player testing remain pending.
 - **Native checks** — Run `bash macOS/check.sh` from the repository root. It checks geometry, the parser and command mapping, then builds the app. Verify both players individually and together. Check the Automation denial path, smaller displays and Retina scaling.
-- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, live meter verification, Safari playback verification, menu bar and login preferences.
+- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, live meter verification, Safari source switching, menu bar and login preferences.
 - **Release gate** — Compare CPU including helpers, memory, energy use, launch time and app size with the Python build. Record results and signing status before recommending migration.
