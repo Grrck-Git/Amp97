@@ -1,5 +1,11 @@
 # Amp97 development notes
 
+## 0.6.2 — Mac desktop integration
+
+Music playback, pause, seeking and track skipping worked on a MacBook with the 0.6.1 launcher. This update adds a local app builder, Daybreak-inspired icon, Automation shortcut, optional per-user login item and Mac memory and helper CPU reporting. The menu bar retains playback and window controls.
+
+Linux offscreen demo, Daybreak at 2.5× with three panels, three seconds per state, measured 0.28% of one core playing and 0.31% paused, both at 60.1 MiB resident. These short samples exclude macOS automation and desktop compositing. The app build, login and real Mac resource use still need native testing.
+
 ## 0.6.1 — Experimental Mac launcher
 
 Open **Amp97.command** to set up a local Python environment and launch Amp97. Music and Spotify are queried only while running. A permission failure for one player no longer clears the other. Missing artist, elapsed time or duration can fall back to a title and basic controls. Spotify uses pause for stop.

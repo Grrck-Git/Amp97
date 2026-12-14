@@ -1,6 +1,7 @@
 """Optional desktop services for the running application."""
 
 import ctypes
+import mac_desktop
 from ctypes import wintypes
 from pathlib import Path
 import sys
@@ -97,7 +98,8 @@ class Integration:
         self.keys = None
         self.auto = c.settings.value("trayMinimize", True, type=bool)
         app = QApplication.instance()
-        app.setWindowIcon(icon())
+        if sys.platform != "darwin" or not getattr(sys, "frozen", False):
+            app.setWindowIcon(icon())
         self.actions = {
             "J": lambda: c.send("previous"),
             "K": lambda: c.send("pause" if c.current[2] else "play"),
@@ -105,7 +107,7 @@ class Integration:
             "A": self.toggle,
         }
         if QSystemTrayIcon.isSystemTrayAvailable():
-            self.tray = QSystemTrayIcon(app.windowIcon(), app)
+            self.tray = QSystemTrayIcon(icon(), app)
             self.menu = QMenu()
             self.menu.addAction("Show / hide Amp97", self.toggle)
             self.menu.addSeparator()
@@ -113,6 +115,9 @@ class Integration:
                 self.menu.addAction(label, self.actions[key])
             self.menu.addSeparator()
             self.menu.addAction("Turn visualization off", lambda: c.set_mode("Off"))
+            if sys.platform == "darwin":
+                self.menu.addAction("Resource usage", c.resources)
+                self.mac_options(self.menu)
             self.menu.addAction("Quit", c.quit)
             self.tray.setContextMenu(self.menu)
             self.tray.setToolTip("Amp97")
@@ -124,7 +129,10 @@ class Integration:
                 self.shortcuts(True)
 
     def activate(self, reason):
-        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+        if (
+            sys.platform != "darwin"
+            and reason == QSystemTrayIcon.ActivationReason.Trigger
+        ):
             self.toggle()
 
     def toggle(self):
@@ -175,7 +183,46 @@ class Integration:
         except OSError as exc:
             QMessageBox.warning(None, "Startup unavailable", str(exc))
 
+    def mac_options(self, menu):
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+
+        link = QUrl(
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+        )
+        menu.addAction("Automation settings…", lambda: QDesktopServices.openUrl(link))
+        if not getattr(sys, "frozen", False) or self.c.worker.demo:
+            return
+        try:
+            checked = mac_desktop.login()
+        except OSError:
+            menu.addAction("Login item unavailable").setEnabled(False)
+            return
+        item = menu.addAction("Launch at login")
+        item.setCheckable(True)
+        item.setChecked(checked)
+
+        def change(on):
+            try:
+                mac_desktop.login(on)
+            except OSError as exc:
+                item.setChecked(not on)
+                QMessageBox.warning(None, "Launch at login", str(exc))
+
+        item.triggered.connect(change)
+        if menu is getattr(self, "menu", None):
+
+            def refresh():
+                try:
+                    item.setChecked(mac_desktop.login())
+                except OSError:
+                    item.setEnabled(False)
+
+            menu.aboutToShow.connect(refresh)
+
     def populate(self, menu):
+        if sys.platform == "darwin":
+            self.mac_options(menu)
         if self.tray:
             menu.addAction("Hide in tray", self.hide)
             option(menu, "Minimize to tray", self.auto, self.set_auto)
@@ -203,7 +250,7 @@ class Integration:
 def working_set():
     """Current process working set in MiB, queried only on demand."""
     if sys.platform != "win32":
-        return "Windows only"
+        return mac_desktop.resident() if sys.platform == "darwin" else "Unavailable"
 
     class Counters(ctypes.Structure):
         _fields_ = [
@@ -234,10 +281,15 @@ def resources(controller):
         if elapsed >= 1
         else "Still sampling"
     )
+    if sys.platform == "darwin":
+        import resource
+
+        children = resource.getrusage(resource.RUSAGE_CHILDREN)
+        usage += f"\nCompleted helpers   {children.ru_utime + children.ru_stime:.2f} CPU seconds since launch"
     QMessageBox.information(
         controller.panels[0],
         "Amp97 resource usage",
         f"Process ID   {os.getpid()}\nCPU   {usage}\nWorking set   {working_set()}\n"
         f"Media sessions   {len(controller.rows)}\nOutput capture   {'Active' if controller.capture else 'Inactive'}\n\n"
-        "These figures cover this Amp97 process only.",
+        "CPU percentage and memory cover the Amp97 process only.",
     )

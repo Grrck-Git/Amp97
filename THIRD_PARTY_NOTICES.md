@@ -10,6 +10,8 @@ Amp97 uses the following runtime and libraries. The [requirements file](requirem
 | [PyAudioWPatch](https://pypi.org/project/PyAudioWPatch/) | Windows output visualization | Apache-2.0 for the patch project. Check bundled [PortAudio](https://www.portaudio.com/license.html) and upstream notices too. |
 | [NumPy](https://numpy.org/doc/stable/license.html) | Spectrum and waveform analysis | BSD-3-Clause for NumPy. Binary wheels may include additional libraries and notices. |
 
+[PyInstaller](https://pyinstaller.org/en/stable/license.html) builds the optional Mac app locally. Its GPL license includes a bootloader exception. It is not required to run Amp97 from source.
+
 ## Sharing a build
 
 A source checkout installs dependencies separately. A portable ZIP or installer may redistribute Python, Qt, plugins and compiled libraries. Before publishing one, inventory the exact files and versions shipped, include applicable license texts, copyright and attribution notices, and check source distribution requirements.

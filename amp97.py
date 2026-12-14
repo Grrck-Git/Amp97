@@ -741,6 +741,17 @@ class Controller:
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    if "--check-bundle" in sys.argv:
+        # Exercise Qt platform loading and all panels without contacting players.
+        controller = Controller(True)
+        try:
+            app.processEvents()
+            if any(w.grab().isNull() for w in controller.panels):
+                raise RuntimeError("Could not render Amp97 panels")
+        finally:
+            controller.worker.requestInterruption()
+            controller.worker.wait()
+        sys.exit(0)
     if sys.platform == "win32" and "--demo" not in sys.argv:
         from PySide6.QtCore import QLockFile, QStandardPaths
 

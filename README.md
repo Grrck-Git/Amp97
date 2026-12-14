@@ -57,7 +57,16 @@ Players decide which commands and track details they expose. Apple Music on Wind
 
 For troubleshooting, run `Amp97.cmd --debug` from a terminal to keep the console open. If you have a separate portable build, keep its bundled runtime beside the launcher.
 
-### macOS · experimental
+### Build Amp97.app on your Mac
+
+1. Install [Python 3.12](https://www.python.org/downloads/macos/) and extract the [source ZIP](https://github.com/Grrck-Git/Amp97/archive/refs/heads/main.zip). Quit any running copy of Amp97.
+2. Double-click **Build Mac App.command**. If Finder blocks the script, review it and run `bash "Build Mac App.command"` from Terminal in the extracted folder. The first build needs internet access. The script installs PyInstaller in the local virtual environment, generates the icon, builds the bundle and verifies its local signature. A brief demo checks that all three panels render.
+3. Finder selects **dist/Amp97.app**. Drag it to **Applications**, then launch it there. The bundle contains Python and Qt. You can close Terminal and remove the extracted folder. Rebuilding replaces the generated dist/Amp97 and dist/Amp97.app.
+4. Start Music or Spotify. Allow Amp97 to control the player when prompted. The app has its own identity, so a previous Terminal approval may not carry over. Choose **Automation settings…** in the menu bar to review access. This experimental local build uses ad hoc signing and has no Apple notarization.
+
+The menu bar icon offers playback, show/hide, resource usage and **Launch at login**. Login is opt-in and takes effect at your next sign-in. Disable it before moving or deleting the app. It uses a per-user file at `~/Library/LaunchAgents/co.garrick.amp97.login.plist`. If you move the app, toggle the option off and on again at the new location.
+
+### macOS · run directly from source
 
 1. Install [Python 3.12 for macOS](https://www.python.org/downloads/macos/) if needed. The launcher also looks for Python 3.10, 3.11, 3.13 and 3.14.
 2. [Download the ZIP](https://github.com/Grrck-Git/Amp97/archive/refs/heads/main.zip) and extract it. Keep the files together.
@@ -92,7 +101,7 @@ Append `--demo` for a simulated two-track session on any platform. Run the same 
 
 Quit older copies first. Windows prevents duplicate normal launches of this version. Run Minimal.cmd for a comparison without audio capture, tray, global shortcuts or the Apple Music slider workaround. It still uses Windows media sessions. Close it and run Amp97.cmd to restore normal functionality.
 
-Right-click a panel and select Resource usage after about 10 seconds. CPU is the rolling process average as a percentage of one logical core. Task Manager usually divides this by logical processor count. The Windows working set includes shared pages. These numbers exclude setup and child processes such as the short-lived PowerShell helper used for Apple Music seeks.
+Right-click a panel and select Resource usage after about 10 seconds. CPU is the rolling process average as a percentage of one logical core. Task Manager usually divides this by logical processor count. The Windows working set includes shared pages. The Mac report shows current resident memory and separately totals CPU seconds for completed helper processes. The main process percentages exclude setup and child processes such as the short-lived PowerShell helper used for Apple Music seeks.
 
 ## Visualization
 
