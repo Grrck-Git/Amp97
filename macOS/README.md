@@ -1,0 +1,18 @@
+# Amp97 for macOS · Swift preview 1
+
+The `swift-native` branch develops a Swift and AppKit client alongside the working Python and Qt implementation. The comparison baseline is [v0.7.2](https://github.com/Grrck-Git/Amp97/tree/46986b1). Keep the Python client available until compatibility and resource use have been compared on the same Mac.
+
+## Run from Xcode
+
+1. On macOS 13 or later with full Xcode installed, open **macOS/Amp97.xcodeproj**. Select **Amp97 → My Mac** and press **⌘R**. The target uses local signing and its own preferences domain, `co.garrick.amp97.native`.
+2. Start a song in Music or the Spotify desktop app. Approve Automation access for the players you want to control. Check System Settings → Privacy & Security → Automation if necessary.
+3. Use PL to select a player. Try pause, play, ±10 seconds, the seek strip and track changes. Spotify uses pause for stop. Use EQ and PL to toggle panels. Drag a title bar to move its window. Right-click for skins, layout reset or quit.
+
+The preview fits three stacked windows to the main screen up to 2.5×. It uses built-in color palettes and simulated meters. It invokes macOS osascript on a serial queue. It requires no Python installation or third-party packages.
+
+## Migration log
+
+- **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. No Xcode build or device test yet.
+- **Native checks** — Run `bash macOS/check.sh` from the repository root. It checks the parser and command mapping, then builds the app. Verify both players individually and together. Check the Automation denial path, smaller displays and Retina scaling.
+- **Required before switching defaults** — Original Winamp 2.x archive support, matching bitmap rendering, windowshade, docking, scaling, Orbital details, ScreenCaptureKit and Accelerate meters, optional Safari controls, menu bar and login preferences.
+- **Release gate** — Compare CPU including helpers, memory, energy use, launch time and app size with the Python build. Record results and signing status before recommending migration.
