@@ -8,7 +8,7 @@
 
 Start a song in your favorite app, minimize it, and leave Amp97 in the corner of your desktop. The scrolling title tells you what’s playing. Pause, skip a track or jump back ten seconds without hunting for the right window.
 
-**Your music app handles all playback.** Amp97 reads the track information your player shares and sends it control requests. Amp97 has no audio player, streaming service or music library of its own. For live visualizations on Windows, it can optionally analyze a copy of the sound going to your speakers or headphones.
+**Your music app handles all playback.** Amp97 reads the track information your player shares and sends it control requests. Amp97 has no audio player, streaming service or music library of its own. For live visualizations on Windows and supported Mac builds, it can optionally analyze a copy of the sound going to your speakers or headphones.
 
 Amp97 is an independent project. It has no affiliation with Winamp, Nullsoft, Winamp Group or their respective owners, and none of them sponsors or endorses it.
 
@@ -42,7 +42,7 @@ Both are original built-in Amp97 skins. They cover all three windows and their c
 | Platform | How Amp97 connects |
 | --- | --- |
 | Windows 10 and 11 | Windows media sessions expose controls for compatible apps such as Apple Music, Spotify and browsers playing YouTube. Multiple tabs can appear under the same browser name. |
-| macOS · experimental | Amp97 uses AppleScript to talk to running Music and Spotify apps. Allow Automation access if prompted. Browser control and live visualization are currently Windows-only. |
+| macOS · experimental | Amp97 uses AppleScript to talk to running Music and Spotify apps. Allow Automation access if prompted. Live meters require macOS 13+ and the optional audio build. Browser control is Windows-only. |
 
 Players decide which commands and track details they expose. Apple Music on Windows can disable standard seeking. In that case Amp97 tries to move the playback slider through Windows UI Automation. Keep the full Apple Music window open for this feature.
 
@@ -60,7 +60,7 @@ For troubleshooting, run `Amp97.cmd --debug` from a terminal to keep the console
 ### Build Amp97.app on your Mac
 
 1. Install [Python 3.12](https://www.python.org/downloads/macos/) and extract the [source ZIP](https://github.com/Grrck-Git/Amp97/archive/refs/heads/main.zip). Quit any running copy of Amp97.
-2. Double-click **Build Mac App.command**. If Finder blocks the script, review it and run `bash "Build Mac App.command"` from Terminal in the extracted folder. The first build needs internet access. The script installs PyInstaller in the local virtual environment, generates the icon, builds the bundle and verifies its local signature. A brief demo checks that all three panels render.
+2. For live meters on macOS 13+, install Apple’s Command Line Tools first with `xcode-select --install` in Terminal and wait for installation to finish. Skip this for a basic build if the tools are absent. Double-click **Build Mac App.command**. If Finder blocks the script, review it and run `bash "Build Mac App.command"` from Terminal in the extracted folder. The first build needs internet access. The script installs PyInstaller in the local virtual environment, generates the icon, builds the bundle and verifies its local signature. A brief demo checks that all three panels render.
 3. Finder selects **dist/Amp97.app**. Drag it to **Applications**, then launch it there. The bundle contains Python and Qt. You can close Terminal and remove the extracted folder. Rebuilding replaces the generated dist/Amp97 and dist/Amp97.app.
 4. Start Music or Spotify. Allow Amp97 to control the player when prompted. The app has its own identity, so a previous Terminal approval may not carry over. Choose **Automation settings…** in the menu bar to review access. This experimental local build uses ad hoc signing and has no Apple notarization.
 
@@ -73,7 +73,7 @@ The menu bar icon offers playback, show/hide, resource usage and **Launch at log
 3. Play a track in **Music** or the **Spotify desktop app**. Double-click **Amp97.command**. Terminal opens to set up a local Python environment on first launch. Leave it open while using Amp97.
 4. Allow Automation for the players you want to control. To revisit permissions, open **System Settings → Privacy & Security → Automation** and check the requesting app (often Terminal). Use **PL** to lock a player if both are running.
 
-If Finder blocks the downloaded launcher, review the script first. From Terminal in the extracted folder, run `bash Amp97.command`. For a test without player access, run `bash Amp97.command --demo`. Spotify’s stop button pauses playback. Browser sessions, live audio capture and global shortcuts are currently Windows-only.
+If Finder blocks the downloaded launcher, review the script first. From Terminal in the extracted folder, run `bash Amp97.command`. For a test without player access, run `bash Amp97.command --demo`. Spotify’s stop button pauses playback. Browser sessions and global shortcuts are currently Windows-only.
 
 ### Manual setup on Windows or macOS
 
@@ -105,7 +105,11 @@ Right-click a panel and select Resource usage after about 10 seconds. CPU is the
 
 ## Visualization
 
-Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use Windows WASAPI loopback on the default output device, including audio from other apps. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Amp97 remembers the selected mode. Selecting a live mode also enables output capture on subsequent launches, including Windows sign-in. Capture pauses when neither the player nor display meter is visible, including while hidden in the tray. It resumes when a meter returns. Choose Off to stop it.
+Right-click any window and choose Visualization. Simulated is the default. Live spectrum and Live oscilloscope use WASAPI loopback on Windows or ScreenCaptureKit on macOS. Both show the system mix, including sounds from other apps. Locking a player affects remote controls only. Samples stay in memory. Amp97 never selects a microphone, saves audio or sends it anywhere. Click the small visualization or display panel to toggle off and back on. Hiding EQ alone keeps the main player visualization running. Amp97 remembers the selected mode. Selecting a live mode also enables output capture on subsequent launches, including automatic launches at login. Capture pauses when neither the player nor display meter is visible, including while hidden in the tray. It resumes when a meter returns. Choose Off to stop it.
+
+**Mac setup** — Run the app builder on macOS 13 or later with current Xcode Command Line Tools. It compiles a small audio bridge and installs NumPy in the local build environment. If compilation is unavailable, the builder prints a warning and the live modes are disabled. The app still supports Simulated and Off.
+
+Select a live mode to request access. macOS may call this permission **Screen Recording** or **Screen & System Audio Recording**. Amp97 registers only an audio output and receives no screen frames. The system may still show a capture indicator. Use **Screen and system audio settings…** in the menu bar to review permissions. If prompted, quit and reopen Amp97, then select the live mode again.
 
 If capture fails, Amp97 switches to simulation. Silence or protected playback may give a flat display. After changing output devices, switch Off and reselect live mode. Use the source launcher to install dependencies. Older portable runtimes lack the new libraries.
 

@@ -1,5 +1,6 @@
-"""In-memory analysis of Windows default output. No input-device fallback."""
+"""In-memory analysis of system output. No input-device fallback."""
 
+import sys
 from collections import deque
 from functools import lru_cache
 from threading import Event, Thread
@@ -38,6 +39,14 @@ def analyze(data, channels, rate):
     return tuple(map(int, bars)), tuple(map(float, trace))
 
 
+def supported():
+    if sys.platform == "darwin":
+        import mac_audio
+
+        return mac_audio.available()
+    return sys.platform == "win32"
+
+
 class Capture(Thread):
     def __init__(self):
         super().__init__(daemon=True)
@@ -47,6 +56,10 @@ class Capture(Thread):
 
     def run(self):
         try:
+            if sys.platform == "darwin":
+                import mac_audio
+
+                return mac_audio.capture(self)
             import pyaudiowpatch as pa
 
             with pa.PyAudio() as audio:

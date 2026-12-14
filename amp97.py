@@ -238,7 +238,7 @@ class Panel(QWidget):
                 12,
                 112,
                 (
-                    "WINDOWS OUTPUT MIX"
+                    "SYSTEM OUTPUT MIX"
                     if c.capture
                     else "DISPLAY ONLY     NO AUDIO CAPTURE"
                 ),
@@ -323,7 +323,7 @@ class Panel(QWidget):
                 action.setCheckable(True)
                 action.setChecked(c.mode == mode)
                 action.setEnabled(
-                    sys.platform == "win32" or not mode.startswith("Live")
+                    not mode.startswith("Live") or visual.supported()
                 )
                 action.triggered.connect(lambda checked, m=mode: c.set_mode(m))
             for title, checked, fn in [
@@ -527,7 +527,7 @@ class Controller:
         if minimal:
             self.mode = "Off"
         elif mode in visual.MODES and (
-            not mode.startswith("Live") or sys.platform == "win32"
+            not mode.startswith("Live") or visual.supported()
         ):
             self.set_mode(mode)
 
@@ -579,7 +579,10 @@ class Controller:
             self.show_notice("Minimal mode")
             return
         if mode.startswith("Live"):
-            self.sync_capture(True)
+            self.sync_capture(any(
+                w.isVisible() and not w.isMinimized() and not w.shaded and w.k != "SOURCES"
+                for w in self.panels
+            ))
             self.show_notice(mode)
         else:
             self.sync_capture(False)
@@ -615,9 +618,10 @@ class Controller:
         visible_meter = any(not w.shaded and w.k != "SOURCES" for w in shown)
         self.sync_capture(visible_meter and self.mode.startswith("Live"))
         if self.capture and self.capture.error:
-            print("Loopback unavailable:", self.capture.error, flush=True)
+            error = self.capture.error
+            print("Loopback unavailable:", error, flush=True)
             self.set_mode("Simulated")
-            self.show_notice("No output - simulated")
+            self.show_notice(error if sys.platform == "darwin" else "No output - simulated")
         if self.capture:
             values, self.trace = self.capture.latest
             self.bars = tuple(max(v, b - 2) for v, b in zip(values, self.bars))
@@ -743,6 +747,11 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     if "--check-bundle" in sys.argv:
         # Exercise Qt platform loading and all panels without contacting players.
+        import os
+        if os.environ.get("AMP97_AUDIO") == "1":
+            import mac_audio
+            mac_audio.library()
+            visual.analyze(bytes(4096), 1, 48000)
         controller = Controller(True)
         try:
             app.processEvents()

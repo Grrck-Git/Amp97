@@ -191,6 +191,13 @@ class Integration:
             "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
         )
         menu.addAction("Automation settings…", lambda: QDesktopServices.openUrl(link))
+        audio_link = QUrl(
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+        )
+        menu.addAction(
+            "Screen and system audio settings…",
+            lambda: QDesktopServices.openUrl(audio_link),
+        )
         if not getattr(sys, "frozen", False) or self.c.worker.demo:
             return
         try:

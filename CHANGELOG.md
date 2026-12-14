@@ -1,5 +1,11 @@
 # Amp97 development notes
 
+## 0.7.0 — Experimental Mac live meters
+
+The 0.6.2 app builder worked on a MacBook. This update adds optional ScreenCaptureKit system audio for Live spectrum and Live oscilloscope on macOS 13+. Rebuild with current Apple Command Line Tools. Simulation remains the default. The menu bar includes a shortcut to capture permissions. The app stops capture when both meters are hidden or collapsed.
+
+The build checks audio library loading and analysis without requesting permission. Linux tests cover synthetic audio, permission failure and stopping during startup. Native compilation and real output still need Mac verification.
+
 ## 0.6.2 — Mac desktop integration
 
 Music playback, pause, seeking and track skipping worked on a MacBook with the 0.6.1 launcher. This update adds a local app builder, Daybreak-inspired icon, Automation shortcut, optional per-user login item and Mac memory and helper CPU reporting. The menu bar retains playback and window controls.

@@ -30,6 +30,19 @@ if [[ ${1:-} == --build-mac ]]; then
     "$py" -m pip install "pyinstaller>=6.12,<7"
     "$py" mac_icon.py
     /usr/bin/iconutil -c icns build/Amp97.iconset -o build/Amp97.icns
+    export AMP97_AUDIO=0
+    if [[ $(sw_vers -productVersion | cut -d. -f1) -ge 13 ]] && xcode-select -p >/dev/null 2>&1; then
+        if xcrun clang -O2 -dynamiclib -fobjc-arc -fblocks -mmacosx-version-min=13.0 \
+            -arch "$("$py" -c 'import platform; print(platform.machine())')" \
+            -framework Foundation -framework ScreenCaptureKit -framework CoreMedia \
+            -framework AudioToolbox mac_audio.m -o build/AmpAudio.dylib; then
+            "$py" -m pip install "numpy>=1.26,<3"
+            export AMP97_AUDIO=1
+        fi
+    fi
+    if [[ $AMP97_AUDIO == 0 ]]; then
+        echo "Building without live meters. Requires macOS 13+ and current Xcode Command Line Tools."
+    fi
     "$py" -m PyInstaller --noconfirm Amp97.spec
     /usr/bin/codesign --verify --deep --strict dist/Amp97.app
     dist/Amp97.app/Contents/MacOS/Amp97 --check-bundle
