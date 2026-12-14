@@ -1,6 +1,7 @@
 """One worker owns all OS media objects."""
 
 import asyncio
+import os
 import sys
 import time
 import subprocess
@@ -208,40 +209,75 @@ class Worker(QThread):
         return rows
 
     def mac(self, source, action, value):
-        rows = []
+        # Compile player-specific scripting terms only for running apps.
+        processes = subprocess.run(
+            ["/bin/ps", "-x", "-o", "comm="],
+            capture_output=True, text=True, errors="replace", timeout=3, check=True,
+        )
+        running = {os.path.basename(line.strip()) for line in processes.stdout.splitlines()}
+        rows, errors = [], []
         for app in ("Music", "Spotify"):
-            cmd = ""
-            if app == source:
-                cmd = {
-                    "next": "next track",
-                    "previous": "previous track",
-                    "seek": f"set player position to {int(value)}",
-                }.get(action, action)
-            script = f"""
-            if application "{app}" is running then
-                tell application "{app}"
-                    {cmd}
-                    if player state is stopped then return ""
-                    return (player state as text) & tab & (player position as text) & tab & (duration of current track as text) & tab & artist of current track & " - " & name of current track
-                end tell
-            end if"""
-            result = subprocess.run(
-                ["osascript", "-e", script], capture_output=True, text=True, timeout=30
-            )
-            if result.returncode and ("-1743" in result.stderr or cmd):
-                raise RuntimeError(result.stderr)
-            if result.stdout.strip():
-                state, pos, length, title = result.stdout.strip().split("\t", 3)
-                duration = float(length.replace(",", ".")) / (
-                    1000 if app == "Spotify" else 1
-                )
-                rows.append(
-                    (
-                        app,
-                        title,
-                        state == "playing",
-                        float(pos.replace(",", ".")),
-                        duration,
-                    )
-                )
+            if app not in running:
+                continue
+            command = action if app == source else ""
+            try:
+                row = mac_player(app, command, value)
+                if row:
+                    rows.append(row)
+            except subprocess.TimeoutExpired:
+                errors.append(f"{app} timed out")
+            except (RuntimeError, ValueError) as exc:
+                errors.append(f"{app}: {exc}")
+        message = " / ".join(errors)
+        if message and not rows:
+            raise RuntimeError(message)
+        if message and message != getattr(self, "last_mac_error", ""):
+            self.notice.emit(message)
+        self.last_mac_error = message
         return rows
+
+
+def mac_player(app, action, value):
+    command = {
+        "": "",
+        "play": "play",
+        "pause": "pause",
+        "stop": "pause" if app == "Spotify" else "stop",
+        "next": "next track",
+        "previous": "previous track",
+        "seek": f"set player position to {max(0, int(value))}",
+    }[action]
+    script = f"""
+    if application "{app}" is running then
+        tell application "{app}"
+            {command}
+            set playbackStatus to player state as text
+            if playbackStatus is "stopped" then return ""
+            set trackTitle to name of current track as text
+            try
+                set performer to artist of current track
+                if performer is not missing value and performer is not "" then set trackTitle to performer & " - " & trackTitle
+            end try
+            set elapsedSeconds to 0
+            set trackLength to 0
+            try
+                set elapsedSeconds to player position as real
+            end try
+            try
+                set trackLength to duration of current track as real
+            end try
+            return playbackStatus & tab & (elapsedSeconds as text) & tab & (trackLength as text) & tab & trackTitle
+        end tell
+    end if"""
+    result = subprocess.run(
+        ["/usr/bin/osascript", "-e", script], capture_output=True, text=True, timeout=30
+    )
+    if result.returncode:
+        if "-1743" in result.stderr:
+            raise RuntimeError("Allow access in Privacy & Security > Automation")
+        raise RuntimeError(result.stderr.strip() or "Player unavailable")
+    if not result.stdout.strip():
+        return None
+    state, pos, length, title = result.stdout.strip().split("\t", 3)
+    duration = float(length.replace(",", ".")) / (1000 if app == "Spotify" else 1)
+    return app, title, state == "playing", float(pos.replace(",", ".")), duration

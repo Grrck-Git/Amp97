@@ -1,5 +1,11 @@
 # Amp97 development notes
 
+## 0.6.1 — Experimental Mac launcher
+
+Open **Amp97.command** to set up a local Python environment and launch Amp97. Music and Spotify are queried only while running. A permission failure for one player no longer clears the other. Missing artist, elapsed time or duration can fall back to a title and basic controls. Spotify uses pause for stop.
+
+Launcher smoke tests and simulated player responses passed on Linux. Native macOS playback and Automation prompts still need verification.
+
 ## 0.6.0 — Orbital Series
 
 Daybreak and Nightwatch are bundled with Amp97. Right-click any panel and choose **Orbital Series**. The selection persists across launches and covers the remote, display, sources, visualizations and compact bars. The default theme and classic archive picker remain available. No new dependencies.

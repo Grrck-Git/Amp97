@@ -57,6 +57,15 @@ Players decide which commands and track details they expose. Apple Music on Wind
 
 For troubleshooting, run `Amp97.cmd --debug` from a terminal to keep the console open. If you have a separate portable build, keep its bundled runtime beside the launcher.
 
+### macOS · experimental
+
+1. Install [Python 3.12 for macOS](https://www.python.org/downloads/macos/) if needed. The launcher also looks for Python 3.10, 3.11, 3.13 and 3.14.
+2. [Download the ZIP](https://github.com/Grrck-Git/Amp97/archive/refs/heads/main.zip) and extract it. Keep the files together.
+3. Play a track in **Music** or the **Spotify desktop app**. Double-click **Amp97.command**. Terminal opens to set up a local Python environment on first launch. Leave it open while using Amp97.
+4. Allow Automation for the players you want to control. To revisit permissions, open **System Settings → Privacy & Security → Automation** and check the requesting app (often Terminal). Use **PL** to lock a player if both are running.
+
+If Finder blocks the downloaded launcher, review the script first. From Terminal in the extracted folder, run `bash Amp97.command`. For a test without player access, run `bash Amp97.command --demo`. Spotify’s stop button pauses playback. Browser sessions, live audio capture and global shortcuts are currently Windows-only.
+
 ### Manual setup on Windows or macOS
 
 Use 64-bit Python 3.12. Extract the archive and open a terminal in the folder containing amp97.py.
