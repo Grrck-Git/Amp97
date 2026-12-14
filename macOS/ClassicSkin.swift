@@ -113,9 +113,9 @@ final class ClassicSkin {
         if let p = letters[c] { sprite("text", x + i * 5, y, 5, 6, Int(p.x), Int(p.y)) }
       }
     }
-    func level(_ i: Int) -> Int {
-      guard track?.playing == true else { return 0 }
-      return 7 + Int(4 * sin(Double(i) * 0.5 + app.phase) + 3 * cos(Double(i) * 4 - app.phase))
+    func scope(_ rect: CGRect) {
+      let colors = spectrum.count >= 23 ? Array(spectrum[18...22]) : [fg]
+      drawScope(app.trace, in: rect, colors: colors)
     }
     if app.shaded[index] {
       if index == 0 && hasShade {
@@ -163,9 +163,15 @@ final class ClassicSkin {
     if index == 1 {
       guard sprite("eqmain", 0, 0, 275, 116) else { return false }
       sprite("eqmain", 0, 0, 275, 14, 0, 134)
+      if app.meterMode == .scope {
+        box(14, 36, 248, 64, bg)
+        scope(CGRect(x: 14, y: 36, width: 248, height: 64))
+        return true
+      }
       for i in 0..<11 {
         let x = i == 0 ? 21 : 78 + (i - 1) * 18
-        let frame = i == 0 ? 14 : max(0, 27 - level((i - 1) * 30 / 9) * 2)
+        let frame =
+          (i == 0 || app.meterMode == .off) ? 14 : max(0, 27 - app.level((i - 1) * 30 / 9) * 2)
         sprite("eqmain", x, 38, 14, 63, 13 + 15 * (frame % 14), 164 + 65 * (frame / 14))
         sprite("eqmain", x + 1, 38 + frame * 52 / 27, 11, 11, 0, 164)
       }
@@ -184,9 +190,13 @@ final class ClassicSkin {
       }
     }
     box(24, 43, 76, 16, bg)
-    for i in 0..<19 {
-      for j in 0..<level(i * 30 / 18) {
-        box(24 + i * 4, 58 - j, 3, 1, spectrum.count > 17 - j ? spectrum[17 - j] : fg)
+    if app.meterMode == .scope {
+      scope(CGRect(x: 24, y: 43, width: 76, height: 16))
+    } else {
+      for i in 0..<19 {
+        for j in 0..<app.level(i * 30 / 18) {
+          box(24 + i * 4, 58 - j, 3, 1, spectrum.count > 17 - j ? spectrum[17 - j] : fg)
+        }
       }
     }
     text("-10 SEC", 108, 61, 8)

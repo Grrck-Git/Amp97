@@ -1,4 +1,4 @@
-# Amp97 for macOS · Swift preview 3
+# Amp97 for macOS · Swift preview 4
 
 The `swift-native` branch develops a Swift and AppKit client alongside the working Python and Qt implementation. The comparison baseline is [v0.7.2](https://github.com/Grrck-Git/Amp97/tree/46986b1). Keep the Python client available until compatibility and resource use have been compared on the same Mac.
 
@@ -12,7 +12,17 @@ The `swift-native` branch develops a Swift and AppKit client alongside the worki
 
 Click **SKIN**, press **⌘O**, or drop a trusted `.wsz` or `.zip` on any panel. Amp97 remembers the local path. Keep the archive in place. Right-click and select Classic, Daybreak or Nightwatch to return to a built-in theme. Browse the [Winamp Skin Museum](https://skins.webamp.org/) for compatible skins. Third-party artwork and branding belong to their owners.
 
-The reader uses system zlib and ImageIO. It accepts unencrypted stored or deflated ZIP entries, reads selected files in memory and requires a 275 × 116 MAIN.BMP. It limits archive size to under 16 MiB and uses bounded bitmap and text sizes. Missing optional artwork uses fallback controls or panels. Modern WAL skins and custom window shapes are unsupported. EQ sliders animate simulated levels. They do not change sound. The playlist selects sources. Skin artwork may show inactive controls such as volume or shuffle.
+The reader uses system zlib and ImageIO. It accepts unencrypted stored or deflated ZIP entries, reads selected files in memory and requires a 275 × 116 MAIN.BMP. It limits archive size to under 16 MiB and uses bounded bitmap and text sizes. Missing optional artwork uses fallback controls or panels. Modern WAL skins and custom window shapes are unsupported. EQ sliders reflect simulated or live levels. They do not change sound. The playlist selects sources. Skin artwork may show inactive controls such as volume or shuffle.
+
+## Visualization
+
+Right-click any panel and open **Visualization**. **Simulated** is the default. **Live spectrum** shows 31 frequency bands and **Live oscilloscope** shows the waveform. **Off** stops capture and the meters. Selecting a live mode saves that choice for future launches.
+
+On first use, macOS may request **Screen & System Audio Recording** access (called **Screen Recording** on older systems). Review it under System Settings → Privacy & Security. Quit and reopen Amp97 if prompted, then reselect a live mode. A failed start returns the app to Simulated.
+
+ScreenCaptureKit supplies the system mix, including other apps, even if you lock a single player. Only audio output is registered. Amp97 never requests a microphone or receives screen frames. Samples stay in memory. Protected media may appear silent. Both live modes suspend when the app hides, the menu bar dropdown closes or neither the remote nor display meter is expanded and visible.
+
+To check the Mac build, try an unprotected track, switch between live modes, then choose Off. Repeat with an imported skin. Check the system capture indicator when closing the dropdown and when collapsing both panels.
 
 ## Menu bar mode
 
@@ -27,9 +37,11 @@ The mode persists between launches. The dropdown stacks the panels and reduces t
 - Right-click to choose **Always on top**, Classic, Daybreak, Nightwatch or a scale from 1× to 4× in half steps. Large scales can exceed the screen height. **Reset layout** expands and centers the stack at the largest half step up to 2.5× that fits.
 - The app remembers positions, open and shaded panels, scale, pinning, skin and source selection. Choose Automatic under PL if a locked player is offline.
 
-The preview uses built-in color palettes and simulated meters. It invokes macOS osascript on a serial queue. It requires no Python installation or third-party packages.
+It invokes macOS osascript on a serial queue. It requires no Python installation or third-party packages.
 
 ## Migration log
+
+- **Preview 4** — Added optional ScreenCaptureKit system audio, an Accelerate FFT, spectrum and waveform rendering, classic skin colors and capture suspension. On Linux the Swift tests use a reference Fourier transform for silence and tone checks. Run `bash macOS/check.sh` on a Mac to exercise Accelerate and build the Xcode target. Native testing of capture, permissions and energy use is pending.
 
 - **Preview 3** — Added an optional menu bar popover using the same skinned panels. Popover geometry passed Swift tests. MacBook testing confirmed that Preview 3 built and ran in Xcode. Detailed menu bar checks remain open. Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.
 
@@ -38,5 +50,5 @@ The preview uses built-in color palettes and simulated meters. It invokes macOS 
 - **Preview 2** — Added docking, compact controls, half-step scaling, saved layouts and pinning. Updated Orbital title bars, meters, controls and source highlights. Swift geometry and player checks passed on Linux. Dragging, Retina rendering and preference restoration still need testing on Mac.
 - **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. MacBook testing confirmed that the preview built and ran in Xcode and controlled Apple Music. Spotify and multi-player testing remain pending.
 - **Native checks** — Run `bash macOS/check.sh` from the repository root. It checks geometry, the parser and command mapping, then builds the app. Verify both players individually and together. Check the Automation denial path, smaller displays and Retina scaling.
-- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, ScreenCaptureKit and Accelerate meters, optional Safari controls, menu bar and login preferences.
+- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, live meter verification, optional Safari controls, menu bar and login preferences.
 - **Release gate** — Compare CPU including helpers, memory, energy use, launch time and app size with the Python build. Record results and signing status before recommending migration.

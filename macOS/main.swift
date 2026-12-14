@@ -74,10 +74,15 @@ final class Panel: NSView {
       String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
     func meter(_ x: CGFloat, _ bottom: CGFloat, _ step: CGFloat, _ height: CGFloat) {
-      guard track?.playing == true else { return }
+      if app.meterMode == .scope {
+        drawScope(
+          app.trace,
+          in: CGRect(x: x, y: bottom - 16 * height, width: 31 * step, height: 16 * height),
+          colors: [colors[5], colors[3], colors[4]])
+        return
+      }
       for i in 0..<31 {
-        let level =
-          7 + Int(4 * sin(Double(i) * 0.5 + app.phase) + 3 * cos(Double(i) * 4 - app.phase))
+        let level = app.level(i)
         for j in 0..<level {
           box(
             x + CGFloat(i) * step, bottom - CGFloat(j + 1) * height, step - 0.6,
@@ -152,9 +157,10 @@ final class Panel: NSView {
       text(time(total) + "  TOTAL", 181, 91, 3)
     case 1:
       box(8, 19, 259, 83, 1)
-      text("SIMULATED", 15, 23, 4)
+      text(app.meterMode.rawValue.uppercased(), 15, 23, 4)
       meter(14, 99, 8, 4)
-      text("DISPLAY ONLY     NO AUDIO CAPTURE", 10, 103, 2)
+      text(
+        app.meterMode.live ? "SYSTEM OUTPUT MIX" : "DISPLAY ONLY     NO AUDIO CAPTURE", 10, 103, 2)
     default:
       box(6, 18, 263, 92, 1)
       if day { box(7, 19, 261, 90, 0) }
@@ -174,6 +180,7 @@ final class Panel: NSView {
   override func rightMouseDown(with event: NSEvent) {
     guard let app = owner, let popup = app.options.copy() as? NSMenu else { return }
     for item in popup.items where item.action != nil { item.target = app }
+    for item in popup.item(withTitle: "Visualization")?.submenu?.items ?? [] { item.target = app }
     for item in popup.items where app.imported == nil && item.title == app.skin.rawValue {
       item.state = .on
     }
@@ -302,12 +309,93 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   private var nextPoll = Date.distantPast
   private var pending: [(Player, Command)] = []
 
+  private let audio = SystemAudio()
+  private(set) var meterMode =
+    MeterMode(rawValue: UserDefaults.standard.string(forKey: "meterMode") ?? "") ?? .simulated
+  var trace: [Float] { audio.frame.trace }
+
+  func level(_ i: Int) -> Int {
+    switch meterMode {
+    case .off: return 0
+    case .spectrum, .scope: return audio.frame.bars[i]
+    case .simulated:
+      guard current?.playing == true else { return 0 }
+      return 7 + Int(4 * sin(Double(i) * 0.5 + phase) + 3 * cos(Double(i) * 4 - phase))
+    }
+  }
+
+  private func syncAudio() {
+    guard windows.count == 3 else { return }
+    func expanded(_ i: Int) -> Bool { panelVisible(i) && !shaded[i] }
+    let showing = !NSApp.isHidden && (!menuBarMode || dropdown.isShown)
+    audio.request(
+      meterMode.shouldCapture(visible: showing, remote: expanded(0), display: expanded(1)))
+  }
+
+  private func selectMeter(_ mode: MeterMode) {
+    meterMode = mode
+    UserDefaults.standard.set(mode.rawValue, forKey: "meterMode")
+    for item in options.item(withTitle: "Visualization")?.submenu?.items ?? [] {
+      item.state = item.title == mode.rawValue ? .on : .off
+    }
+    syncAudio()
+    refresh()
+  }
+
+  func applicationDidHide(_ notification: Notification) { audio.request(false) }
+  func applicationDidUnhide(_ notification: Notification) { syncAudio() }
+  func applicationWillTerminate(_ notification: Notification) { audio.request(false) }
+
+  private func configureAudio() {
+    let menu = NSMenu(title: "Visualization")
+    for mode in MeterMode.allCases {
+      let item = menu.addItem(
+        withTitle: mode.rawValue, action: #selector(choose(_:)), keyEquivalent: "")
+      item.state = meterMode == mode ? .on : .off
+      item.target = self
+    }
+    let parent = options.insertItem(
+      withTitle: "Visualization", action: nil, keyEquivalent: "", at: 1)
+    parent.submenu = menu
+    audio.onFrame = { [weak self] in
+      guard let self else { return }
+      for i in 0...1 where self.panelVisible(i) && !self.shaded[i] {
+        if self.menuBarMode {
+          self.dropdownPanels[i].needsDisplay = true
+        } else {
+          self.windows[i].contentView?.needsDisplay = true
+        }
+      }
+    }
+    audio.onFailure = { [weak self] reason in
+      self?.selectMeter(.simulated)
+      DispatchQueue.main.async {
+        let alert = NSAlert()
+        alert.messageText = "Live meters unavailable"
+        alert.informativeText =
+          reason
+          + "\n\nAmp97 switched to Simulated. Check Privacy & Security → Screen & System Audio Recording (Screen Recording on older Macs), then reopen Amp97 and select a live mode."
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Open Settings")
+        if alert.runModal() == .alertSecondButtonReturn,
+          let url = URL(
+            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        {
+          NSWorkspace.shared.open(url)
+        }
+      }
+    }
+  }
+
   private var statusItem: NSStatusItem?
   private let dropdown = NSPopover()
   private var displayTimer: Timer?
 
   func popoverDidClose(_ notification: Notification) {
-    if menuBarMode { displayTimer?.fireDate = .distantFuture }
+    if menuBarMode {
+      audio.request(false)
+      displayTimer?.fireDate = .distantFuture
+    }
   }
   private var dropdownPanels: [Panel] = []
   private var dropdownVisible: Set<Int> = [0, 1, 2]
@@ -348,6 +436,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       dropdown.behavior = .transient
       dropdown.animates = false
       statusItem = item
+      audio.request(false)
       windows.forEach { $0.orderOut(nil) }
       displayTimer?.fireDate = .distantFuture
       NSApp.setActivationPolicy(.accessory)
@@ -382,6 +471,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       NSApp.activate(ignoringOtherApps: true)
       displayTimer?.fireDate = Date()
       dropdown.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+      syncAudio()
       poll()
     }
   }
@@ -430,6 +520,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let open = options.insertItem(
       withTitle: "Open classic skin…", action: #selector(choose(_:)), keyEquivalent: "o", at: 0)
     open.target = self
+    configureAudio()
     for (i, name) in ["REMOTE", "DISPLAY", "SOURCES"].enumerated() {
       let w = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 275, height: 116), styleMask: .borderless,
@@ -459,8 +550,11 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         app.displayTimer?.fireDate = .distantFuture
         return
       }
+      if app.meterMode.live { app.syncAudio() }
       if Date() >= app.nextPoll { app.poll() }
-      if app.current?.playing == true || (app.current?.title.count ?? 0) > 30 {
+      if (app.meterMode == .simulated && app.current?.playing == true)
+        || (app.current?.title.count ?? 0) > 30
+      {
         app.phase += 0.42
         app.refresh()
       }
@@ -542,6 +636,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       }
     }
     if !menuBarMode { save() }
+    if displayTimer != nil { syncAudio() }
   }
 
   func applicationDidChangeScreenParameters(_ notification: Notification) {
@@ -587,6 +682,10 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   }
 
   @objc func choose(_ item: NSMenuItem) {
+    if let mode = MeterMode(rawValue: item.title) {
+      selectMeter(mode)
+      return
+    }
     if let number = item.representedObject as? NSNumber {
       zoom = CGFloat(number.doubleValue)
       apply(Dock.fit(Dock.reflow(frames, sizes: sizes), screens: screens))
@@ -626,11 +725,13 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         dropdownVisible.insert(i)
       }
       layoutDropdown()
+      syncAudio()
       return
     }
     let w = windows[i]
     if w.isVisible { w.orderOut(nil) } else { w.orderFrontRegardless() }
     save()
+    syncAudio()
     refresh()
   }
 

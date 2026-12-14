@@ -69,3 +69,22 @@ precondition(dropdown[0].minY == dropdown[1].maxY && dropdown[1].minY == dropdow
 let small = Dock.dropdown(scale: 2.5, shaded: [true, false, false], shown: [0, 2], area: screen)
 precondition(small[0].height == 35 && small[1].isNull && small[0].minY == small[2].maxY)
 print("Popover checks passed")
+
+let analyzer = Analyzer()
+precondition(analyzer.process([Float](repeating: 0, count: 2048)) == .silent)
+var lastPeak = -1
+for hz in [150, 1000, 8000] {
+  let samples = (0..<2048).map { Float(0.6 * sin(2 * Double.pi * Double(hz * $0) / 48000)) }
+  let frame = analyzer.process(samples)
+  let peak = frame.bars.firstIndex(of: frame.bars.max()!)!
+  precondition(peak > lastPeak && frame.bars[peak] >= 13)
+  precondition(frame.trace.count == 248 && frame.trace.max()! > 0.8 && frame.trace.min()! < -0.8)
+  lastPeak = peak
+}
+for mode in MeterMode.allCases {
+  precondition(!mode.shouldCapture(visible: false, remote: true, display: true))
+  precondition(!mode.shouldCapture(visible: true, remote: false, display: false))
+  precondition(mode.shouldCapture(visible: true, remote: false, display: true) == mode.live)
+  precondition(mode.shouldCapture(visible: true, remote: true, display: false) == mode.live)
+}
+print("Audio analysis and capture visibility checks passed")
