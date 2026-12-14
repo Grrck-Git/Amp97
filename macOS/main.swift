@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 enum Skin: String, CaseIterable {
   case classic = "Classic"
@@ -19,6 +20,26 @@ enum Skin: String, CaseIterable {
 final class Panel: NSView {
   weak var owner: Desktop?
   var index = 0
+  private var pressed = -1
+
+  private func dropped(_ sender: NSDraggingInfo) -> URL? {
+    guard
+      let urls = sender.draggingPasteboard.readObjects(
+        forClasses: [NSURL.self],
+        options: [.urlReadingFileURLsOnly: true]) as? [URL]
+    else { return nil }
+    return urls.first { ["wsz", "zip"].contains($0.pathExtension.lowercased()) }
+  }
+
+  override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    dropped(sender) == nil ? [] : .copy
+  }
+
+  override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    guard let url = dropped(sender), let app = owner else { return false }
+    return app.loadSkin(url)
+  }
+
   override var isFlipped: Bool { true }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -71,6 +92,7 @@ final class Panel: NSView {
     let loop = title + "   •   "
     let offset = title.count > 30 ? Int(app.phase) % loop.count : 0
     let song = String((loop + title).dropFirst(offset).prefix(min(30, title.count)))
+    if app.imported?.draw(app, index: index, song: song, pressed: pressed) == true { return }
     box(0, 0, 275, compact ? 14 : 116, 1)
     box(1, 1, 273, compact ? 12 : 114, 0)
     if app.skin == .classic { box(2, 2, 271, 11, 1) }
@@ -152,7 +174,9 @@ final class Panel: NSView {
   override func rightMouseDown(with event: NSEvent) {
     guard let app = owner, let popup = app.options.copy() as? NSMenu else { return }
     for item in popup.items where item.action != nil { item.target = app }
-    for item in popup.items where item.title == app.skin.rawValue { item.state = .on }
+    for item in popup.items where app.imported == nil && item.title == app.skin.rawValue {
+      item.state = .on
+    }
     let shade = popup.insertItem(
       withTitle: "Windowshade", action: #selector(toggleShade), keyEquivalent: "", at: 0)
     shade.target = self
@@ -163,32 +187,53 @@ final class Panel: NSView {
   @objc func toggleShade() { owner?.shade(index) }
 
   override func mouseDragged(with event: NSEvent) { owner?.moveDrag() }
-  override func mouseUp(with event: NSEvent) { owner?.endDrag() }
+  override func mouseUp(with event: NSEvent) {
+    if pressed >= 0 {
+      pressed = -1
+      needsDisplay = true
+    }
+    owner?.endDrag()
+  }
 
   override func mouseDown(with event: NSEvent) {
     guard let app = owner else { return }
     let p = convert(event.locationInWindow, from: nil)
     let x = p.x
     let y = p.y
+    let classic = app.imported != nil
     if y < 15 {
+      if app.shaded[index] && index == 0 && app.imported?.hasShade == true
+        && (164..<219).contains(x)
+      {
+        if x >= 211 {
+          app.openSkin()
+        } else {
+          let actions: [Command] = [.previous, .play, .pause, .stop, .next]
+          app.send(actions[min(4, Int((x - 164) / 9.4))])
+        }
+        return
+      }
       if x < 16 {
         rightMouseDown(with: event)
       } else if x >= 260 {
         if index == 0 { NSApp.terminate(nil) } else { app.toggle(index) }
-      } else if app.shaded[index] && index == 0 && (225..<258).contains(x) {
+      } else if app.shaded[index] && index == 0 && app.imported?.hasShade != true
+        && (225..<258).contains(x)
+      {
         let middle: Command = app.current?.playing == true ? .pause : .play
         app.send([Command.previous, middle, .next][Int((x - 225) / 11)])
-      } else if event.clickCount == 2 || (!app.shaded[index] && x >= 248) {
+      } else if event.clickCount == 2 || (x >= 251 && (!app.shaded[index] || classic)) {
         app.shade(index)
       } else {
         app.beginDrag(index, solo: event.modifierFlags.contains(.shift))
       }
     } else if index == 2 && y >= 20 && y < 68 {
-      let row = Int((y - 20) / 16)
+      let row = Int((y - 20) / (app.imported?.hasPlaylist == true ? 9 : 16))
+      guard row <= Player.allCases.count else { return }
       app.lock = row == 0 ? nil : Player.allCases[row - 1]
       app.refresh()
     } else if index == 0 {
-      if (54..<69).contains(y) {
+      if (54..<70).contains(y) {
         if x >= 219 && x < 265 {
           app.toggle(x < 242 ? 1 : 2)
         } else if x >= 107 && x < 195 {
@@ -197,11 +242,13 @@ final class Panel: NSView {
       } else if y >= 72 && y < 84 && x >= 16 && x <= 264 {
         app.seek(Int((x - 16) / 248 * CGFloat(app.current?.duration ?? 0)))
       } else if y >= 88 && y < 105 {
-        if x >= 136 && x < 168 {
-          rightMouseDown(with: event)
+        if x >= 136 && x < (classic ? 187 : 168) {
+          app.openSkin()
         } else if x >= 16 && x < 131 {
           let actions: [Command] = [.previous, .play, .pause, .stop, .next]
-          app.send(actions[Int((x - 16) / 23)])
+          pressed = Int((x - 16) / 23)
+          needsDisplay = true
+          app.send(actions[pressed])
         }
       }
     }
@@ -210,6 +257,33 @@ final class Panel: NSView {
 
 final class Desktop: NSObject, NSApplicationDelegate {
   var windows: [NSWindow] = []
+  var imported: ClassicSkin?
+
+  func openSkin() {
+    let picker = NSOpenPanel()
+    picker.allowedContentTypes = [UTType(filenameExtension: "wsz") ?? .data, .zip]
+    picker.allowsMultipleSelection = false
+    if picker.runModal() == .OK, let url = picker.url { _ = loadSkin(url) }
+  }
+
+  func loadSkin(_ url: URL, restoring: Bool = false) -> Bool {
+    do {
+      let skin = try ClassicSkin(url: url)
+      imported = skin
+      for item in options.items where Skin(rawValue: item.title) != nil { item.state = .off }
+      UserDefaults.standard.set(url.path, forKey: "archivePath")
+      refresh()
+      return true
+    } catch {
+      if restoring {
+        UserDefaults.standard.removeObject(forKey: "archivePath")
+      } else {
+        NSAlert(error: error).runModal()
+      }
+      return false
+    }
+  }
+
   let options = NSMenu()
   var skin = Skin(rawValue: UserDefaults.standard.string(forKey: "skin") ?? "") ?? .classic
   var lock = UserDefaults.standard.string(forKey: "source").flatMap { Player(rawValue: $0) } {
@@ -248,6 +322,9 @@ final class Desktop: NSObject, NSApplicationDelegate {
       item.representedObject = NSNumber(value: Double(scale))
     }
     options.insertItem(.separator(), at: 4 + Dock.scales.count)
+    let open = options.insertItem(
+      withTitle: "Open classic skin…", action: #selector(choose(_:)), keyEquivalent: "o", at: 0)
+    open.target = self
     for (i, name) in ["REMOTE", "DISPLAY", "SOURCES"].enumerated() {
       let w = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 275, height: 116), styleMask: .borderless,
@@ -257,8 +334,12 @@ final class Desktop: NSObject, NSApplicationDelegate {
       let panel = Panel(frame: .zero)
       panel.index = i
       panel.owner = self
+      panel.registerForDraggedTypes([.fileURL])
       w.contentView = panel
       windows.append(w)
+    }
+    if let path = UserDefaults.standard.string(forKey: "archivePath") {
+      _ = loadSkin(URL(fileURLWithPath: path), restoring: true)
     }
     restore()
     NSApp.activate(ignoringOtherApps: true)
@@ -334,7 +415,9 @@ final class Desktop: NSObject, NSApplicationDelegate {
       w.contentView?.needsDisplay = true
     }
     for item in options.items {
-      if Skin(rawValue: item.title) != nil { item.state = item.title == skin.rawValue ? .on : .off }
+      if Skin(rawValue: item.title) != nil {
+        item.state = imported == nil && item.title == skin.rawValue ? .on : .off
+      }
       if item.title == "Always on top" { item.state = pinned ? .on : .off }
       if let value = item.representedObject as? NSNumber {
         item.state = value.doubleValue == Double(zoom) ? .on : .off
@@ -396,10 +479,13 @@ final class Desktop: NSObject, NSApplicationDelegate {
       pinned.toggle()
       apply(frames)
     case "Quit": NSApp.terminate(nil)
+    case "Open classic skin…": openSkin()
     case "Display": toggle(1)
     case "Sources": toggle(2)
     case "Reset layout": layout()
     default:
+      imported = nil
+      UserDefaults.standard.removeObject(forKey: "archivePath")
       skin = Skin(rawValue: item.title) ?? .classic
       UserDefaults.standard.set(skin.rawValue, forKey: "skin")
       apply(frames)
@@ -410,6 +496,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
     let w = windows[i]
     if w.isVisible { w.orderOut(nil) } else { w.orderFrontRegardless() }
     save()
+    refresh()
   }
 
   func refresh() {

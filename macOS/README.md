@@ -1,4 +1,4 @@
-# Amp97 for macOS · Swift preview 2
+# Amp97 for macOS · Swift preview 3
 
 The `swift-native` branch develops a Swift and AppKit client alongside the working Python and Qt implementation. The comparison baseline is [v0.7.2](https://github.com/Grrck-Git/Amp97/tree/46986b1). Keep the Python client available until compatibility and resource use have been compared on the same Mac.
 
@@ -7,6 +7,12 @@ The `swift-native` branch develops a Swift and AppKit client alongside the worki
 1. On macOS 13 or later with full Xcode installed, open **macOS/Amp97.xcodeproj**. Select **Amp97 → My Mac** and press **⌘R**. The target uses local signing and its own preferences domain, `co.garrick.amp97.native`.
 2. Start a song in Music or the Spotify desktop app. Approve Automation access for the players you want to control. Check System Settings → Privacy & Security → Automation if necessary.
 3. Use PL to select a player. Try pause, play, ±10 seconds, the seek strip and track changes. Spotify uses pause for stop. Use EQ and PL to toggle panels. Drag a title bar to move connected windows. Right-click for skins, layout reset or quit.
+
+## Classic Winamp skins
+
+Click **SKIN**, press **⌘O**, or drop a trusted `.wsz` or `.zip` on any panel. Amp97 remembers the local path. Keep the archive in place. Right-click and select Classic, Daybreak or Nightwatch to return to a built-in theme. Browse the [Winamp Skin Museum](https://skins.webamp.org/) for compatible skins. Third-party artwork and branding belong to their owners.
+
+The reader uses system zlib and ImageIO. It accepts unencrypted stored or deflated ZIP entries, reads selected files in memory and requires a 275 × 116 MAIN.BMP. It limits archive size to under 16 MiB and uses bounded bitmap and text sizes. Missing optional artwork uses fallback controls or panels. Modern WAL skins and custom window shapes are unsupported. EQ sliders animate simulated levels. They do not change sound. The playlist selects sources. Skin artwork may show inactive controls such as volume or shuffle.
 
 ## Desktop controls
 
@@ -19,10 +25,12 @@ The preview uses built-in color palettes and simulated meters. It invokes macOS 
 
 ## Migration log
 
+- **Preview 3** — Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.
+
 - **Preview 2 build fix** — Assign context menu targets only to items with actions. Disable legacy user header search paths in Debug and Release. The corrected Preview 2 built successfully in Xcode on a MacBook.
 
 - **Preview 2** — Added docking, compact controls, half-step scaling, saved layouts and pinning. Updated Orbital title bars, meters, controls and source highlights. Swift geometry and player checks passed on Linux. Dragging, Retina rendering and preference restoration still need testing on Mac.
 - **Preview 1** — Added the app target, remote, display, source selector, theme preference and Music/Spotify adapters. Swift syntax and project references checked on Linux. MacBook testing confirmed that the preview built and ran in Xcode and controlled Apple Music. Spotify and multi-player testing remain pending.
 - **Native checks** — Run `bash macOS/check.sh` from the repository root. It checks geometry, the parser and command mapping, then builds the app. Verify both players individually and together. Check the Automation denial path, smaller displays and Retina scaling.
-- **Required before switching defaults** — Original Winamp 2.x archive support, matching bitmap rendering, native layout verification, ScreenCaptureKit and Accelerate meters, optional Safari controls, menu bar and login preferences.
+- **Required before switching defaults** — Mac validation of original Winamp 2.x skins and bitmap rendering, native layout verification, ScreenCaptureKit and Accelerate meters, optional Safari controls, menu bar and login preferences.
 - **Release gate** — Compare CPU including helpers, memory, energy use, launch time and app size with the Python build. Record results and signing status before recommending migration.

@@ -39,3 +39,25 @@ let overflow = stack.map { $0.offsetBy(dx: 1200, dy: -450) }
 let fitted = Dock.fit(overflow, screens: [screen])
 precondition(fitted.allSatisfy { screen.contains($0) })
 precondition(Dock.group(0, fitted, [0, 1, 2]).count == 3)
+
+// Synthetic ZIP with one compressed bitmap payload, stored playlist text and an unrelated file.
+let fixture = Data(
+  base64Encoded:
+    "UEsDBBQAAAAIAKRgjl3Drl8gEwAAAIwAAAANAAAAVGVzdC9NQUlOLkJNUEvKLMlNLFBIy6woKS1KTRpQHgBQSwMEFAAAAAAApGCOXb3+ejYOAAAADgAAAA8AAAB0ZXN0L1BMRURJVC5UWFROb3JtYWw9I2FhZmZhYVBLAwQUAAAAAACkYI5d144pIgcAAAAHAAAACwAAAGlnbm9yZWQuZXhlbm90aGluZ1BLAQIUAxQAAAAIAKRgjl3Drl8gEwAAAIwAAAANAAAAAAAAAAAAAACAAQAAAABUZXN0L01BSU4uQk1QUEsBAhQDFAAAAAAApGCOXb3+ejYOAAAADgAAAA8AAAAAAAAAAAAAAIABPgAAAHRlc3QvUExFRElULlRYVFBLAQIUAxQAAAAAAKRgjl3XjikiBwAAAAcAAAALAAAAAAAAAAAAAACAAXkAAABpZ25vcmVkLmV4ZVBLBQYAAAAAAwADALEAAACpAAAAAAA="
+)!
+let files = try SkinArchive.read(fixture)
+precondition(
+  files.count == 2 && files["main.bmp"] == Data(String(repeating: "bitmap fixture", count: 10).utf8)
+)
+precondition(files["pledit.txt"] == Data("Normal=#aaffaa".utf8))
+var damaged = fixture
+damaged[43] ^= 1
+for invalid in [Data(), damaged, Data(fixture.dropLast())] {
+  precondition((try? SkinArchive.read(invalid)) == nil)
+}
+for path in CommandLine.arguments.dropFirst() {
+  let assets = try SkinArchive.load(URL(fileURLWithPath: path))
+  precondition(assets["main.bmp"]?.starts(with: [66, 77]) == true)
+  print("Read", assets.count, "assets from", path)
+}
+print("Skin archive checks passed")
