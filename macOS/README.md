@@ -1,4 +1,4 @@
-# Amp97 for macOS · Swift preview 5
+# Amp97 for macOS · Swift preview 6
 
 The `swift-native` branch develops a Swift and AppKit client alongside the working Python and Qt implementation. The comparison baseline is [v0.7.2](https://github.com/Grrck-Git/Amp97/tree/46986b1). Keep the Python client available until compatibility and resource use have been compared on the same Mac.
 
@@ -7,6 +7,18 @@ The `swift-native` branch develops a Swift and AppKit client alongside the worki
 1. On macOS 13 or later with full Xcode installed, open **macOS/Amp97.xcodeproj**. Select **Amp97 → My Mac** and press **⌘R**. The target uses local signing and its own preferences domain, `co.garrick.amp97.native`.
 2. Start a song in Music or the Spotify desktop app. Approve Automation access for the players you want to control. Check System Settings → Privacy & Security → Automation if necessary.
 3. Use PL to select a player. Try pause, play, ±10 seconds, the seek strip and track changes. Spotify uses pause for stop. Use EQ and PL to toggle panels. Drag a title bar to move connected windows. Right-click for skins, layout reset or quit.
+
+## Preferences and resource use
+
+Open **Amp97 → Preferences…** with **⌘,** or right-click the waveform in menu bar mode. Select scaling, visualization, window behavior and Safari support. **About Amp97** shows the version and credits.
+
+While Preferences is open, the monitor samples every two seconds. CPU uses one logical core as 100%. Helper CPU counts completed child processes, including AppleScript calls, so it can arrive in bursts. Resident memory covers the Amp97 process alone. Hide Amp97 with **⌘H** or close the menu bar popover to suspend display updates, media polling and live capture. Use Activity Monitor to check hidden usage. Compare idle and playing with the same source and meter mode.
+
+## Export a standalone app
+
+1. With full Xcode installed, run `bash "macOS/Export Amp97.command"` from the repository root. The script builds Release, verifies its local signature, icon and license, then reveals **Amp97 Native.app** beside a ZIP under `macOS/build/`.
+2. Quit the Xcode copy. Drag **Amp97 Native.app** to **Applications** and launch it there. The distinct filename lets you keep the Python app installed. This local build uses ad hoc signing and has no Apple notarization. macOS may ask for permissions again after a rebuild.
+3. Optionally enable **Launch at login** in Preferences. It starts off disabled. Use **Login Items…** to review macOS approval or disable an older Amp97 startup entry. Test by logging out and back in. Turn it off before removing the app.
 
 ## YouTube in Safari
 
@@ -51,6 +63,8 @@ The mode persists between launches. The dropdown stacks the panels and reduces t
 It invokes macOS osascript on a serial queue. It requires no Python installation or third-party packages.
 
 ## Migration log
+
+- **Preview 6** — Added native Preferences, optional launch at login, resource monitoring, About, the Daybreak icon and a standalone export script. Reduced idle redraws and suspended polling while hidden. Swift logic checks passed on Linux. Xcode build, export, login and performance measurements remain pending on Mac.
 
 - **Preview 5** — Added optional Safari playback, video metadata and source locking to both desktop and menu bar interfaces. Swift parser tests and a simulated JavaScript player passed on Linux. MacBook testing confirmed the Xcode build and YouTube playback control in Safari. Multi-player switching remains to be verified.
 

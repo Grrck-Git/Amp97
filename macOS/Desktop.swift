@@ -292,6 +292,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
   }
 
+  private var preferences: Preferences?
   let options = NSMenu()
   var skin = Skin(rawValue: UserDefaults.standard.string(forKey: "skin") ?? "") ?? .classic
   private var safariEnabled = UserDefaults.standard.bool(forKey: "safariEnabled")
@@ -369,7 +370,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   private func syncAudio() {
     guard windows.count == 3 else { return }
     func expanded(_ i: Int) -> Bool { panelVisible(i) && !shaded[i] }
-    let showing = !NSApp.isHidden && (!menuBarMode || dropdown.isShown)
+    let showing = interfaceActive
     audio.request(
       meterMode.shouldCapture(visible: showing, remote: expanded(0), display: expanded(1)))
   }
@@ -384,8 +385,18 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     refresh()
   }
 
-  func applicationDidHide(_ notification: Notification) { audio.request(false) }
-  func applicationDidUnhide(_ notification: Notification) { syncAudio() }
+  private var interfaceActive: Bool { !NSApp.isHidden && (!menuBarMode || dropdown.isShown) }
+
+  func applicationDidHide(_ notification: Notification) {
+    audio.request(false)
+    displayTimer?.fireDate = .distantFuture
+  }
+  func applicationDidUnhide(_ notification: Notification) {
+    guard interfaceActive else { return }
+    syncAudio()
+    displayTimer?.fireDate = Date()
+    poll()
+  }
   func applicationWillTerminate(_ notification: Notification) {
     displayTimer?.invalidate()
     audio.request(false)
@@ -504,7 +515,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     if NSApp.currentEvent?.type == .rightMouseUp {
       dropdown.close()
       let menu = NSMenu()
-      for name in ["Return to desktop", "Quit"] {
+      for name in ["Return to desktop", "Preferences…", "About Amp97", "Quit"] {
         let item = menu.addItem(withTitle: name, action: #selector(choose(_:)), keyEquivalent: "")
         item.target = self
       }
@@ -548,12 +559,17 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     NSApp.mainMenu = bar
     for name in Skin.allCases.map({ $0.rawValue }) + [
       "Display", "Sources", "YouTube in Safari", "Menu bar mode", "Always on top", "Reset layout",
-      "Quit",
+      "Preferences…", "About Amp97", "Quit",
     ] {
       let item = options.addItem(
-        withTitle: name, action: #selector(choose(_:)), keyEquivalent: name == "Quit" ? "q" : "")
+        withTitle: name, action: #selector(choose(_:)),
+        keyEquivalent: name == "Quit" ? "q" : (name == "Preferences…" ? "," : ""))
       item.target = self
     }
+    let hide = options.insertItem(
+      withTitle: "Hide Amp97", action: #selector(choose(_:)), keyEquivalent: "h",
+      at: options.numberOfItems - 1)
+    hide.target = self
     options.insertItem(.separator(), at: 3)
     for (i, scale) in Dock.scales.enumerated() {
       let item = options.insertItem(
@@ -598,17 +614,21 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   }
 
   @objc private func displayTick(_ timer: Timer) {
-    if menuBarMode && !dropdown.isShown {
+    if !interfaceActive {
       timer.fireDate = .distantFuture
       return
     }
     if meterMode.live { syncAudio() }
     if Date() >= nextPoll { poll() }
-    if (meterMode == .simulated && current?.playing == true)
-      || (current?.title.count ?? message.count) > 30
-    {
+    let animating =
+      meterMode == .simulated && current?.playing == true
+      && ((panelVisible(0) && !shaded[0]) || (panelVisible(1) && !shaded[1]))
+    if animating || (current?.title.count ?? message.count) > 30 {
+      let oldOffset = Int(phase)
       phase += 0.42
-      refresh()
+      if animating || oldOffset != Int(phase) { refresh() }
+    } else if !meterMode.live {
+      timer.fireDate = Date().addingTimeInterval(0.5)
     }
   }
 
@@ -733,6 +753,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   }
 
   @objc func choose(_ item: NSMenuItem) {
+    defer { preferences?.sync() }
     if let mode = MeterMode(rawValue: item.title) {
       selectMeter(mode)
       return
@@ -748,6 +769,11 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       pinned.toggle()
       apply(frames)
     case "YouTube in Safari": toggleSafari()
+    case "Preferences…", "About Amp97":
+      if dropdown.isShown { dropdown.close() }
+      if preferences == nil { preferences = Preferences(self) }
+      if item.title == "Preferences…" { preferences?.show() } else { preferences?.showAbout() }
+    case "Hide Amp97": NSApp.hide(nil)
     case "Quit": NSApp.terminate(nil)
     case "Open classic skin…": openSkin()
     case "Display": toggle(1)
@@ -803,7 +829,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   }
 
   func poll() {
-    guard !busy else { return }
+    guard !busy, interfaceActive || !pending.isEmpty else { return }
     busy = true
     let request = pending.isEmpty ? nil : pending.removeFirst()
     let revision = sourceRevision
@@ -835,6 +861,8 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
           self.poll()
           return
         }
+        let changed = self.tracks != result
+        let previousMessage = self.message
         self.tracks = result
         if self.lock == .safari
           || (self.lock == nil && self.safariEnabled && result.isEmpty && !playerFailed)
@@ -844,7 +872,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSPopoverDelegate {
           self.message = self.lock != nil && !playerFailed ? "Locked source offline" : hint
         }
         self.nextPoll = Date().addingTimeInterval(self.current?.playing == true ? 0.8 : 2)
-        self.refresh()
+        if changed || previousMessage != self.message { self.refresh() }
         if !self.pending.isEmpty { self.poll() }
       }
     }

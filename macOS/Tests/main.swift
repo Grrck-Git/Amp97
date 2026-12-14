@@ -104,3 +104,13 @@ precondition((try? Track.youtube(Data("invalid".utf8))) == nil)
 let js = try YouTube.script(.seek(-5), expected: "sample")
 precondition(js.hasSuffix(#"(...["seek",0,"sample"])"#))
 print("Safari source and metadata checks passed")
+
+let baseline = UsageSample(time: 1, cpu: 0, helpers: 1)
+let measured = UsageSample(time: 3, cpu: 0.25, helpers: 1.5)
+precondition(baseline.percent(since: nil, helpers: false) == "Sampling…")
+precondition(measured.percent(since: baseline, helpers: false) == "12.5%")
+precondition(measured.percent(since: baseline, helpers: true) == "25.0%")
+precondition(
+  UsageSample(time: 4, cpu: -1, helpers: 0).percent(since: measured, helpers: false)
+    == "Unavailable")
+print("Resource sampling checks passed")
