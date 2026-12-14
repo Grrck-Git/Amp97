@@ -151,7 +151,7 @@ final class Panel: NSView {
 
   override func rightMouseDown(with event: NSEvent) {
     guard let app = owner, let popup = app.options.copy() as? NSMenu else { return }
-    for item in popup.items where !item.isSeparator { item.target = app }
+    for item in popup.items where item.action != nil { item.target = app }
     for item in popup.items where item.title == app.skin.rawValue { item.state = .on }
     let shade = popup.insertItem(
       withTitle: "Windowshade", action: #selector(toggleShade), keyEquivalent: "", at: 0)

@@ -9,8 +9,8 @@
  A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000008,A00000000000000000000009,A00000000000000000000019,A00000000000000000000004); sourceTree = "<group>"; };
  A00000000000000000000004 = {isa = PBXGroup; children = (A00000000000000000000010); name = Products; sourceTree = "<group>"; };
  A00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000011; buildPhases = (A00000000000000000000012,A00000000000000000000013,A00000000000000000000014); buildRules = (); dependencies = (); name = Amp97; productName = Amp97; productReference = A00000000000000000000010; productType = "com.apple.product-type.application"; };
- A00000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = macosx; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
- A00000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = macosx; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+ A00000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = macosx; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+ A00000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = macosx; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
  A00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
  A00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
  A00000000000000000000010 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Amp97.app; sourceTree = BUILT_PRODUCTS_DIR; };
