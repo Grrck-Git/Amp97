@@ -31,7 +31,7 @@ The preview uses built-in color palettes and simulated meters. It invokes macOS 
 
 ## Migration log
 
-- **Preview 3** — Added an optional menu bar popover using the same skinned panels. Popover geometry passed Swift tests. Native menu bar behavior still needs Mac verification. Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.
+- **Preview 3** — Added an optional menu bar popover using the same skinned panels. Popover geometry passed Swift tests. MacBook testing confirmed that Preview 3 built and ran in Xcode. Detailed menu bar checks remain open. Added classic bitmap panels, compact bars, playback sprites, fonts, palette parsing, file selection and drag-and-drop. The Swift archive tests passed on Linux with Green Dimension V2, MacOSX Aqua and TopazAmp archives plus synthetic and damaged ZIPs. Mac rendering and interaction checks remain pending. No skin archives are included.
 
 - **Preview 2 build fix** — Assign context menu targets only to items with actions. Disable legacy user header search paths in Debug and Release. The corrected Preview 2 built successfully in Xcode on a MacBook.
 
