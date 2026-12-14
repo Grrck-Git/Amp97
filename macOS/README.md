@@ -16,6 +16,8 @@ While Preferences is open, the monitor samples every two seconds. CPU uses one l
 
 ## Export a standalone app
 
+Preview 6 built successfully in Xcode on a MacBook. If Terminal points to standalone Command Line Tools, the exporter now tries `/Applications/Xcode.app` for this build only. For a custom installation, select Xcode under **Xcode → Settings → Locations → Command Line Tools**.
+
 1. With full Xcode installed, run `bash "macOS/Export Amp97.command"` from the repository root. The script builds Release, verifies its local signature, icon and license, then reveals **Amp97 Native.app** beside a ZIP under `macOS/build/`.
 2. Quit the Xcode copy. Drag **Amp97 Native.app** to **Applications** and launch it there. The distinct filename lets you keep the Python app installed. This local build uses ad hoc signing and has no Apple notarization. macOS may ask for permissions again after a rebuild.
 3. Optionally enable **Launch at login** in Preferences. It starts off disabled. Use **Login Items…** to review macOS approval or disable an older Amp97 startup entry. Test by logging out and back in. Turn it off before removing the app.
